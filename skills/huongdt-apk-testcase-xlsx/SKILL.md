@@ -1,5 +1,5 @@
 ---
-name: braly-apk-testcase-xlsx
+name: huongdt-apk-testcase-xlsx
 description: Sinh bộ test case Excel (.xlsx) chuẩn Fly Note cho app Android, lấy file APK do dev build làm nguồn chuẩn, Remote Config để mở rộng nhánh, và Figma để đối chiếu. Không cần PO/PRD. Output gồm Build Info, Coverage Matrix (Module × D1–D13 + chiều riêng của app), một sheet cho mỗi module (dashboard Android 16 / 14-15 / 9-13 + cột ẩn cho automation), E2E Regression, Điểm chạm IAP, Câu hỏi Dev (TBC), Gap Figma-APK. Dùng skill này khi người dùng đưa file .apk/.xapk (kèm hoặc không kèm link Figma, file remote config) và muốn "gen testcase", "sinh bộ test case từ APK", "viết testcase cho build mới", "tạo file testcase giống Fly Note", "regression suite cho bản dev vừa build", "testcase cho AI agent chạy automation", kể cả khi họ không nói rõ chữ "xlsx". Không dùng khi nguồn là Epic/User Story/PRD (dùng braly-qa-testcase-generator) hoặc chỉ cần review một bộ test case có sẵn (dùng braly-qa-testcase-reviewer).
 ---
 

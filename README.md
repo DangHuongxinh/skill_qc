@@ -4,7 +4,7 @@ Bộ Claude skill cho QA/QC.
 
 | Skill | Mô tả |
 |---|---|
-| [`braly-apk-testcase-xlsx`](skills/braly-apk-testcase-xlsx/SKILL.md) | Sinh bộ test case Excel chuẩn Fly Note từ **APK** (nguồn chuẩn) + **Remote Config** + **Figma** (đối chiếu). Không cần PO/PRD. |
+| [`huongdt-apk-testcase-xlsx`](skills/huongdt-apk-testcase-xlsx/SKILL.md) | Sinh bộ test case Excel chuẩn Fly Note từ **APK** (nguồn chuẩn) + **Remote Config** + **Figma** (đối chiếu). Không cần PO/PRD. |
 
 ## Cài skill
 

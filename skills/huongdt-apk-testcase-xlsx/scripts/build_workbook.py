@@ -211,7 +211,7 @@ def build_info_sheet(wb, spec, stats):
         ("Môi trường test", ", ".join(spec["environments"])),
         ("Ngày sinh test case", dt.date.today().strftime("%d/%m/%Y")),
         ("Tester", spec.get("tester", "")),
-        ("Sinh bởi", bi.get("generated_by", "braly-apk-testcase-xlsx")),
+        ("Sinh bởi", bi.get("generated_by", "huongdt-apk-testcase-xlsx")),
         ("Tổng số TC (module)", stats["total"]),
         ("Số TC có TBC", stats["tbc"]),
         ("Số câu hỏi Dev", len(spec.get("questions", []))),
