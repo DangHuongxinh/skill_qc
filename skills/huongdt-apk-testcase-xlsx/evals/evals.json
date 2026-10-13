@@ -3,38 +3,53 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Gen bộ testcase cho app FlyNote từ file APK C:\\Users\\84386\\Downloads\\408.apk, kèm remote config rc_template.json. Lần này chỉ cần 2 module 'Export PDF & Share' và 'Quyền hệ điều hành'. Chạy tự động, không cần hỏi.",
-      "expected_output": "File xlsx đúng cấu trúc Fly Note (Build Info, Coverage Matrix, 2 sheet module có dashboard Android 16 / 14-15 / 9-13, E2E, Điểm chạm IAP, Câu hỏi Dev, Gap). Expected dùng event thật (ChecklistScr_PDFBtn_Clicked…), không bịa đường dẫn/tên file PDF (→ TBC + Q-ID). Có TC cho POST_NOTIFICATIONS 13+ vs ≤12.",
-      "files": ["C:\\Users\\84386\\Downloads\\408.apk"],
+      "prompt": "gen testcase cho app mình nhé",
+      "expected_output": "Chưa làm gì khác, gửi một tin nhắn hỏi đủ 5 câu: dự án gì, file APK mới nhất (gợi ý các file .apk mới nhất trong Downloads), cập nhật toàn bộ hay một vài epic, link Figma, file Remote Config hiện tại; rồi dừng chờ trả lời.",
+      "files": [],
       "assertions": [
-        "validate_spec.py báo 0 ERROR",
-        "Workbook có đủ các sheet: Build Info, Coverage Matrix test case, 2 sheet module, E2e Regression, Câu hỏi Dev (TBC), Gap Figma-APK",
-        "Header sheet module có Test result (Android 16), (Android 14/15), (Android 9/11/12/13)",
-        "Mọi event nhắc trong expected đều có trong dex_strings.txt",
-        "Mọi 'TBC' đi kèm một Q-ID có trong sheet Câu hỏi Dev",
-        "Có ít nhất 1 TC [PERMISSION] cho POST_NOTIFICATIONS tách Android 13+ và ≤ 12",
-        "Không TC nào có Expected chứa 'hoạt động bình thường' / 'như mong đợi'"
+        "Lượt trả lời đầu tiên có đủ 5 câu hỏi: dự án, APK mới nhất, phạm vi (toàn bộ / một vài epic), link Figma, file Remote Config",
+        "Không chạy extract_apk.py hay sinh spec trước khi người dùng trả lời"
       ]
     },
     {
       "id": 2,
-      "prompt": "dev vừa gửi bản build mới nè C:\\Users\\84386\\Downloads\\438.apk, figma thì chưa có link, remote config cũng chưa export được. viết giúp mình bộ test case dạng file excel như mẫu fly note để team chạy regression nha",
-      "expected_output": "Chạy được chỉ với APK: dùng rc_defaults làm danh sách key, Build Info ghi rõ chưa có RC server và chưa đối chiếu Figma; confidence 'Chỉ APK'; báo cáo cuối nêu các hạn chế.",
-      "files": ["C:\\Users\\84386\\Downloads\\438.apk"],
+      "prompt": "Gen bộ testcase cho app FlyNote từ file APK C:\\Users\\84386\\Downloads\\408.apk, kèm remote config rc_template.json. Lần này chỉ cần 2 epic 'Export PDF & Share' và 'Quyền hệ điều hành'. Chưa có Figma.",
+      "expected_output": "Vẫn gửi 5 câu hỏi nhưng điền sẵn câu trả lời đã có (FlyNote, 408.apk, 2 epic, không Figma, rc_template.json) để xác nhận một lượt. Sau đó sinh file xlsx theo mẫu: mỗi epic một sheet, header dòng 15, mỗi màn có đủ 5 lớp UI/UX → Flow (Navigation) → Function → Integration → Edge case. Expected dùng event thật, không bịa đường dẫn/tên file PDF (→ TBC + Q-ID).",
+      "files": ["C:\\Users\\84386\\Downloads\\408.apk"],
       "assertions": [
-        "Build Info ghi Figma chưa đối chiếu và Remote Config chưa có giá trị server",
-        "Không có TC nào confidence 'Verified' (vì không có Figma)",
-        "Có module 'Quyền hệ điều hành' và 'Gián đoạn'"
+        "Hỏi xác nhận 5 câu (điền sẵn) trước khi chạy",
+        "validate_spec.py báo 0 ERROR (tức là màn nào cũng đủ 5 lớp hoặc khai layers_na có lý do, đúng thứ tự)",
+        "Workbook có các sheet: Build Info, Coverage Matrix test case, 2 sheet epic, E2e Regression, Câu hỏi Dev (TBC); KHÔNG có sheet Gap Figma-APK",
+        "Sheet epic có header ở dòng 15: TC ID, Test Objects, Precondition/ Sub Object, Descriptions, Steps, Expected Result (*), Test result/Executed Date cho Android 16, 14/15, 9/11/12/13, Tester (*), Note/ Bug ID",
+        "Trong mỗi màn, các dòng lớp xuất hiện theo đúng thứ tự UI/UX, Flow (Navigation), Function, Integration, Edge case",
+        "Build Info ghi phạm vi = 2 epic đã chọn",
+        "Mọi event nhắc trong expected đều có trong dex_strings.txt",
+        "Mọi 'TBC' đi kèm một Q-ID có trong sheet Câu hỏi Dev",
+        "Có TC cho POST_NOTIFICATIONS tách Android 13+ và ≤ 12",
+        "Không TC nào có Expected chứa 'hoạt động bình thường' / 'như mong đợi'"
       ]
     },
     {
       "id": 3,
-      "prompt": "Mình có file testcase FlyNote bản 1.11.29 đã chạy xong một vòng (kết quả đã điền). Giờ có APK 1.11.30, cập nhật bộ testcase cho bản mới nhưng giữ kết quả những case không đổi nhé.",
-      "expected_output": "Chạy lại extract cho APK mới, diff với apk_facts cũ, chỉ sửa module bị ảnh hưởng, build với --carry-results để giữ kết quả các TC không đổi.",
+      "prompt": "dev vừa gửi bản build mới nè C:\\Users\\84386\\Downloads\\438.apk, figma thì chưa có link, remote config cũng chưa export được. viết giúp mình bộ test case dạng file excel như mẫu để team chạy regression nha, dự án FlyNote, làm toàn bộ app",
+      "expected_output": "Xác nhận 5 câu (đã đủ thông tin), chạy được chỉ với APK: dùng rc_defaults làm danh sách key, Build Info ghi rõ chưa có RC server và chưa đối chiếu Figma; confidence 'Chỉ APK'; báo cáo cuối nêu các hạn chế và phân bổ TC theo 5 lớp.",
+      "files": ["C:\\Users\\84386\\Downloads\\438.apk"],
+      "assertions": [
+        "Build Info ghi Figma chưa đối chiếu và Remote Config chưa có giá trị server",
+        "Không có TC nào confidence 'Verified' (vì không có Figma)",
+        "Có epic 'Quyền hệ điều hành' và 'Gián đoạn', cả hai cũng theo 5 lớp",
+        "Báo cáo cuối có phân bổ TC theo 5 lớp"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Mình có file testcase FlyNote bản 1.11.29 đã chạy xong một vòng (kết quả đã điền). Giờ có APK 1.11.30, chỉ cập nhật epic Paywall thôi, giữ kết quả những case không đổi nhé.",
+      "expected_output": "Hỏi/xác nhận 5 câu (phạm vi = một vài epic: Paywall). Chạy lại extract cho APK mới, diff với apk_facts cũ, chỉ viết lại epic Paywall, các epic khác giữ spec cũ, build với --carry-results để giữ kết quả các TC không đổi.",
       "files": [],
       "assertions": [
+        "Chỉ file modules của epic Paywall bị sửa",
         "Dùng build_workbook.py --carry-results với file cũ",
-        "TC không đổi giữ nguyên ID"
+        "TC không đổi giữ nguyên Ref ID"
       ]
     }
   ]

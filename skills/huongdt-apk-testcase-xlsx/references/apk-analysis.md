@@ -19,7 +19,7 @@ Cần `aapt2` (Android SDK build-tools; script tự tìm trong `ANDROID_HOME` ho
 | File | Dùng để |
 |---|---|
 | `apk_facts.md` | Đọc **đầu tiên** (bản rút gọn): version, Activity, màn trong DEX, service/receiver/widget, deeplink, quyền đã phân loại, SDK, RC defaults, event theo tiền tố màn |
-| `layouts.md` | Mỗi layout của app: view · `#id` · text/hint/desc (default \| vi) · maxLength · inputType. **Nguồn locator và text cho TC GUI** khi chưa chạy thiết bị. Tên layout thường gợi màn: `dialog_confirm_export_pdf`, `activity_text_note` |
+| `layouts.md` | Mỗi layout của app: view · `#id` · text/hint/desc (default \| vi) · maxLength · inputType. **Nguồn locator và text cho TC lớp UI/UX** khi chưa chạy thiết bị. Tên layout thường gợi màn: `dialog_confirm_export_pdf`, `activity_text_note` |
 | `apk_facts.json` | Bản đầy đủ: component kèm intent-filter và `foregroundServiceType`, `permissions` (runtime / special / install_time / referenced_not_declared + maxSdkVersion), `rc_defaults` (giá trị đầy đủ), `xml_contents` (file_paths, widget info, shortcuts), assets, `dex.screens` |
 | `strings.tsv` | **Text UI thật** theo locale (`name · locale · value`). Expected về text phải copy từ đây |
 | `events.txt` | Danh sách đầy đủ ứng viên event tracking |

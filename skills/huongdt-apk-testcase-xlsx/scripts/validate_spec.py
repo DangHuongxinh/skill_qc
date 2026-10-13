@@ -4,14 +4,20 @@
 The spec is either one JSON file, or a directory:
     <spec_dir>/workbook.json        project meta, dimensions, module list, e2e,
                                     iap_touchpoints, questions, gaps
-    <spec_dir>/modules/M01.json     {"code": "M01", "testcases": [...]}  (one per module)
+    <spec_dir>/modules/M01.json     {"code": "M01", "screens": [...], "testcases": [...]}  (one per epic)
+
+Every TC belongs to a screen/function (`screen`) and a layer (`layer`). Inside a
+screen the layers must appear in this order, and all five must be present (or be
+declared N/A with a reason in screens[].layers_na):
+    UI/UX -> Flow -> Function -> Integration -> Edge case
 
 Usage:
-    python validate_spec.py <spec.json|spec_dir> [--fix-ids]
+    python validate_spec.py <spec.json|spec_dir> [--fix-ids] [--apk <dir>]
 
 Exit code 1 when there are ERRORs (build_workbook.py refuses to build then).
 WARNINGs are quality smells the self-review step must look at.
---fix-ids rewrites missing/garbled TC ids in the module files (M01-001…) in place.
+--fix-ids sorts TCs (screen order, then layer order) and renumbers them M01-001…
+in place, updating every reference.
 """
 import argparse
 import glob
@@ -24,12 +30,24 @@ from collections import Counter, defaultdict
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-TAGS = ["FLOW", "GUI", "FUNCTION", "EDGE", "NEGATIVE", "PERMISSION", "INTEGRATION"]
+# the five layers, in the order they must appear inside every screen/function
+LAYERS = ["UI/UX", "Flow", "Function", "Integration", "Edge case"]
+LAYER_LABELS = {"UI/UX": "UI/UX", "Flow": "Flow (Navigation)", "Function": "Function",
+                "Integration": "Integration", "Edge case": "Edge case"}
+_LAYER_ALIASES = {
+    "ui/ux": "UI/UX", "uiux": "UI/UX", "ui": "UI/UX", "ux": "UI/UX", "gui": "UI/UX",
+    "flow": "Flow", "flow (navigation)": "Flow", "navigation": "Flow",
+    "function": "Function", "functional": "Function",
+    "integration": "Integration",
+    "edge case": "Edge case", "edge": "Edge case", "edgecase": "Edge case", "edge-case": "Edge case",
+}
+# old Fly Note tags → layer (only used to suggest a fix in error messages)
+TAG_TO_LAYER = {"GUI": "UI/UX", "FLOW": "Flow", "FUNCTION": "Function", "INTEGRATION": "Integration",
+                "EDGE": "Edge case", "NEGATIVE": "Edge case", "PERMISSION": "Function hoặc Edge case"}
 PRIORITIES = ["Nghiêm trọng", "Cao", "Trung bình", "Thấp"]
 CONFIDENCE = ["Verified", "Chỉ APK", "Lệch Figma", "Nghi lỗi", "TBC"]
 AUTOMATABLE = ["Y", "N", "Partial"]
 COVERAGE_MARKS = ["✓", "✓*", ""]
-GAP_TYPES = ["Text", "Layout", "Flow", "Thiếu màn trên APK", "Thừa màn so với Figma", "Asset/Icon", "Khác"]
 DEFAULT_ENVS = ["Android 16", "Android 14/15", "Android 9/11/12/13"]
 
 QID_RE = re.compile(r"Q-M\d{2,3}-\d{2,3}")
@@ -77,6 +95,34 @@ def load_spec(path):
     spec.setdefault("environments", DEFAULT_ENVS)
     spec["modules"] = sorted(spec.get("modules", []), key=lambda m: _code_num(m.get("code", "")))
     return spec, module_files
+
+
+def norm_layer(v):
+    """'edge' / 'Edge case' / 'Flow (Navigation)' → canonical layer name, or None."""
+    return _LAYER_ALIASES.get(str(v or "").strip().lower())
+
+
+def screen_order(m):
+    """Screen names in display order: screens[] first, then first appearance in testcases."""
+    order = []
+    for sc in m.get("screens", []) or []:
+        n = (sc.get("name", "") if isinstance(sc, dict) else str(sc)).strip()
+        if n and n not in order:
+            order.append(n)
+    for tc in m.get("testcases", []):
+        n = (tc.get("screen") or "").strip()
+        if n and n not in order:
+            order.append(n)
+    return order
+
+
+def layers_na(m):
+    """{screen: {layer: reason}} from screens[].layers_na."""
+    out = {}
+    for sc in m.get("screens", []) or []:
+        if isinstance(sc, dict):
+            out[sc.get("name", "").strip()] = {norm_layer(k) or k: v for k, v in (sc.get("layers_na") or {}).items()}
+    return out
 
 
 def _code_num(code):
@@ -212,10 +258,14 @@ def validate(spec, apk_dir=None):
                 if tc["id"] in all_tc_ids:
                     E(f"{w} TC ID trùng")
                 all_tc_ids.add(tc["id"])
-            tag = (tc.get("tag") or "").strip("[] ").upper()
-            if tag not in TAGS:
-                E(f"{w} tag {tc.get('tag')!r} không hợp lệ (chỉ: {', '.join(TAGS)})")
-            tags[tag] += 1
+            layer = norm_layer(tc.get("layer"))
+            if not layer:
+                old = (tc.get("tag") or "").strip("[] ").upper()
+                hint = f" — tag cũ [{old}] → layer \"{TAG_TO_LAYER[old]}\"" if old in TAG_TO_LAYER else ""
+                E(f"{w} layer {tc.get('layer')!r} không hợp lệ (chỉ: {', '.join(LAYERS)}){hint}")
+            tags[layer or "?"] += 1
+            if not (tc.get("screen") or "").strip():
+                E(f"{w} thiếu screen (màn/chức năng chứa TC)")
             if not (tc.get("title") or "").strip():
                 E(f"{w} thiếu title")
             titles[(tc.get("title") or "").strip().lower()] += 1
@@ -255,8 +305,6 @@ def validate(spec, apk_dir=None):
                 used_qids.add(q)
                 if q not in question_set:
                     E(f"{w} tham chiếu {q} nhưng chưa có trong questions")
-            if tc.get("test_data") in (None, ""):
-                W(f"{w} Test_data trống (ghi N/A nếu không cần dữ liệu)")
             if tc.get("priority") and tc["priority"] not in PRIORITIES:
                 E(f"{w} priority {tc['priority']!r} (chỉ: {', '.join(PRIORITIES)})")
             if tc.get("confidence") and tc["confidence"] not in CONFIDENCE:
@@ -271,6 +319,7 @@ def validate(spec, apk_dir=None):
                 if dims and d not in dims:
                     E(f"{w} dims dùng {d} chưa khai báo")
                 dims_hit[d] += 1
+        _check_layers(m, where, E, W)
         if tcs and tbc_n / len(tcs) > 0.4:
             W(f"{where} {tbc_n}/{len(tcs)} TC còn TBC (>40%) — chạy thật trên thiết bị / grep thêm để giảm TBC trước khi giao")
         for t, n in titles.items():
@@ -279,14 +328,11 @@ def validate(spec, apk_dir=None):
         for d, mark in cov.items():
             if mark == "✓" and dims_hit[d] == 0:
                 W(f"{where} coverage {d} = ✓ nhưng không TC nào gắn dims {d}")
-        if len(tcs) >= 15:
-            neg = tags["EDGE"] + tags["NEGATIVE"]
-            if neg / len(tcs) < 0.15:
-                W(f"{where} chỉ {neg}/{len(tcs)} TC EDGE/NEGATIVE (<15%) — thiếu case biên/lỗi?")
-            if tags["GUI"] == 0:
-                W(f"{where} không có TC [GUI] nào")
+        if len(tcs) >= 15 and tags["Edge case"] / len(tcs) < 0.15:
+            W(f"{where} chỉ {tags['Edge case']}/{len(tcs)} TC Edge case (<15%) — thiếu case biên/lỗi?")
         tag_total.update(tags)
-        info.append(f"{code} {m.get('name', '')}: {len(tcs)} TC · " + " ".join(f"{k}={v}" for k, v in tags.most_common()))
+        info.append(f"{code} {m.get('name', '')}: {len(tcs)} TC · {len(screen_order(m))} màn · "
+                    + " ".join(f"{k}={tags[k]}" for k in LAYERS))
 
     for q in question_set - used_qids:
         W(f"Câu hỏi {q} không được TC nào tham chiếu")
@@ -302,17 +348,55 @@ def validate(spec, apk_dir=None):
         for r in t.get("refs", []) or []:
             if r not in all_tc_ids:
                 W(f"[IAP] điểm chạm {t.get('touchpoint')!r} ref {r} không tồn tại")
-    for g in spec.get("gaps", []):
-        if g.get("type") and g["type"] not in GAP_TYPES:
-            W(f"[GAP] loại {g['type']!r} ngoài danh sách {GAP_TYPES}")
-        for r in g.get("refs", []) or []:
-            if r not in all_tc_ids:
-                W(f"[GAP] ref {r} không tồn tại")
+    if spec.get("gaps"):
+        W(f"Có {len(spec['gaps'])} mục gaps nhưng workbook không còn sheet Gap Figma-APK — ghi lệch Figma "
+          "vào note của TC (\"Lệch Figma: …\"), hiện ở cột Note/ Bug ID")
 
     total = sum(tag_total.values())
     if total:
-        info.append("Tổng " + str(total) + " TC · " + " ".join(f"{k}={v} ({v * 100 // total}%)" for k, v in tag_total.most_common()))
+        info.append("Tổng " + str(total) + " TC · "
+                    + " ".join(f"{k}={tag_total[k]} ({tag_total[k] * 100 // total}%)" for k in LAYERS))
     return errors, warnings, info
+
+
+def _check_layers(m, where, E, W):
+    """Each screen: TCs contiguous, layers in LAYERS order, all five layers present or declared N/A."""
+    tcs = m.get("testcases", [])
+    na = layers_na(m)
+    seen_done, misordered, prev_screen, prev_idx = set(), set(), None, -1
+    by_screen = {}
+    for tc in tcs:
+        sc = (tc.get("screen") or "").strip()
+        layer = norm_layer(tc.get("layer"))
+        if not sc or not layer:
+            continue
+        by_screen.setdefault(sc, set()).add(layer)
+        if sc != prev_screen:
+            if sc in seen_done:
+                E(f"{where} {tc.get('id', '?')} màn {sc!r} bị tách làm nhiều đoạn — TC của một màn phải liền nhau "
+                  "(chạy --fix-ids để tự sắp xếp)")
+            if prev_screen:
+                seen_done.add(prev_screen)
+            prev_screen, prev_idx = sc, -1
+        idx = LAYERS.index(layer)
+        if idx < prev_idx and sc not in misordered:
+            misordered.add(sc)
+            E(f"{where} {tc.get('id', '?')} sai thứ tự lớp trong màn {sc!r}: {layer} đứng sau {LAYERS[prev_idx]} "
+              f"(đúng: {' → '.join(LAYERS)}; chạy --fix-ids để tự sắp xếp)")
+        prev_idx = max(prev_idx, idx)
+    for sc in screen_order(m):
+        have = by_screen.get(sc, set())
+        reasons = na.get(sc, {})
+        if not have:
+            W(f"{where} màn {sc!r} khai trong screens[] nhưng không có TC nào")
+            continue
+        for layer in LAYERS:
+            if layer in have:
+                if layer in reasons:
+                    W(f"{where} màn {sc!r}: lớp {layer} khai N/A nhưng vẫn có TC — bỏ layers_na hoặc bỏ TC")
+            elif not str(reasons.get(layer, "")).strip():
+                E(f"{where} màn {sc!r} thiếu lớp {layer} — viết TC, hoặc khai screens[].layers_na"
+                  f"[\"{layer}\"] = \"<lý do>\" nếu thật sự không áp dụng")
 
 
 TCID_RE = re.compile(r"\bM\d{2,3}-\d{3}\b")
@@ -337,6 +421,11 @@ def fix_ids(spec_path, module_files):
     for code, mf in module_files.items():
         with open(mf, encoding="utf-8") as f:
             md = json.load(f)
+        # stable sort: screen order, then layer order — keeps the writer's order inside each layer
+        order = {n: i for i, n in enumerate(screen_order(md))}
+        md["testcases"] = sorted(md.get("testcases", []), key=lambda tc: (
+            order.get((tc.get("screen") or "").strip(), len(order)),
+            LAYERS.index(norm_layer(tc.get("layer"))) if norm_layer(tc.get("layer")) else len(LAYERS)))
         loaded[mf] = md
         for i, tc in enumerate(md.get("testcases", []), 1):
             want = f"{code}-{i:03d}"
@@ -374,7 +463,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("spec")
     ap.add_argument("--fix-ids", action="store_true",
-                    help="đánh lại TC ID theo thứ tự trong file và cập nhật mọi tham chiếu")
+                    help="sắp TC theo màn → lớp, đánh lại TC ID và cập nhật mọi tham chiếu")
     ap.add_argument("--apk", help="thư mục output của extract_apk.py: kiểm text trích dẫn / event có thật trong APK")
     args = ap.parse_args()
     spec, module_files = load_spec(args.spec)
@@ -382,7 +471,7 @@ def main():
         if not module_files:
             sys.exit("--fix-ids cần spec dạng thư mục (workbook.json + modules/)")
         mapping = fix_ids(args.spec, module_files)
-        print(f"fix-ids: đổi {len(mapping)} TC ID, đã cập nhật tham chiếu trong module + workbook.json")
+        print(f"fix-ids: đã sắp TC theo màn → lớp, đổi {len(mapping)} TC ID, cập nhật tham chiếu trong module + workbook.json")
         spec, module_files = load_spec(args.spec)
     errors, warnings, info = validate(spec, args.apk)
     for x in info:

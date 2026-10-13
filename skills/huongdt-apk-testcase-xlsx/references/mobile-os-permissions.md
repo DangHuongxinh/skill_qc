@@ -36,8 +36,8 @@
 
 ## Mẫu TC quyền (sheet "Quyền hệ điều hành")
 
-- `[PERMISSION] Xin quyền <X> — người dùng cho phép` → tính năng chạy tiếp
-- `[PERMISSION] Xin quyền <X> — người dùng từ chối` → BẮT BUỘC không văng; tính năng báo cần quyền / có lối thay thế
-- `[PERMISSION] Từ chối lần 2 (không hỏi lại)` → app dẫn tới Cài đặt (nếu dex có `APPLICATION_DETAILS_SETTINGS`)
-- `[EDGE] Thu hồi quyền trong Cài đặt khi app đang chạy` → quay lại app không văng, xin lại khi cần
-- `[PERMISSION] Không hiện dialog quyền trên OS cũ` (khi quyền chỉ có từ version mới)
+- Integration · `Xin quyền <X> — người dùng cho phép` → tính năng chạy tiếp
+- Integration · `Không hiện dialog quyền trên OS cũ` (khi quyền chỉ có từ version mới)
+- Flow · `Từ chối lần 2 (không hỏi lại)` → app dẫn tới Cài đặt (nếu dex có `APPLICATION_DETAILS_SETTINGS`) và quay lại đúng màn
+- Edge case · `Xin quyền <X> — người dùng từ chối` → BẮT BUỘC không văng; tính năng báo cần quyền / có lối thay thế
+- Edge case · `Thu hồi quyền trong Cài đặt khi app đang chạy` → quay lại app không văng, xin lại khi cần

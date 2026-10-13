@@ -14,7 +14,7 @@ Script nhận file template của Firebase (Console → Remote Config → menu �
                       "in_apk_defaults": bool, "in_dex": bool|null, "hints": [..] } ],
     "only_in_apk_defaults": [key…], "findings": ["…"] }
   ```
-- `findings`: các điểm lệch, mỗi điểm thành TC, câu hỏi Dev hoặc Gap
+- `findings`: các điểm lệch, mỗi điểm thành TC hoặc câu hỏi Dev
 
 ## Nguyên tắc
 
@@ -51,7 +51,7 @@ Script nhận file template của Firebase (Console → Remote Config → menu �
 | Key có trên server, **không thấy trong code** (`in_dex = ✗`) | Có thể là key cũ hoặc tên ghép động (`remote_paywall_onboard_` + số). Grep tiền tố trong `dex_strings.txt` trước khi kết luận. Vẫn không thấy → câu hỏi Dev, `confidence = "Nghi lỗi"` nếu có TC liên quan |
 | Server default **≠** APK default | Hành vi online và offline-lần-đầu khác nhau → hai TC (online / airplane mode lần đầu) |
 | Key chỉ có trong APK defaults | App luôn chạy giá trị mặc định. Một TC theo default; không cần test nhánh khác trừ khi Dev nói sẽ bật |
-| Giá trị JSON-like nhưng parse lỗi | TC `[EDGE]`: app nhận giá trị này không văng, dùng fallback. Đánh dấu `Nghi lỗi` |
+| Giá trị JSON-like nhưng parse lỗi | TC lớp Edge case: app nhận giá trị này không văng, dùng fallback. Đánh dấu `Nghi lỗi` |
 
 ## Điểm chạm IAP / ads
 

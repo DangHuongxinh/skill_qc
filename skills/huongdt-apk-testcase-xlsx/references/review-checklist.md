@@ -20,7 +20,9 @@ Chạy **sau** khi `validate_spec.py` đã hết ERROR. Validator chỉ bắt l�
 - Module thiếu luồng chính → **Cao**
 - Luồng rủi ro (xoá, khoá, thanh toán, sync, xuất file) thiếu negative/edge → **Cao**
 - Thiếu biên cho field có giới hạn · thiếu chuyển trạng thái (nền/kill/xoay) · thiếu TC theo version cho quyền có điểm gãy → **Trung bình**
-- Thiếu trạng thái GUI (rỗng/loading/lỗi) đã thấy trên thiết bị → **Trung bình**
+- Thiếu trạng thái UI/UX (rỗng/loading/lỗi) đã thấy trên thiết bị → **Trung bình**
+- Màn khai `layers_na` mà lý do không thuyết phục (lớp đó thật ra có case: ví dụ màn có nút mà khai Function N/A, màn có input mà khai Edge case N/A) → **Cao**
+- TC đặt sai lớp (ví dụ kiểm hiển thị nhưng nằm ở Function, kiểm mất mạng nhưng nằm ở Function thay vì Edge case) → **Trung bình**
 
 **4. Chất lượng từng TC**
 - Expected mơ hồ / không assert được → **Trung bình**
@@ -30,7 +32,7 @@ Chạy **sau** khi `validate_spec.py` đã hết ERROR. Validator chỉ bắt l�
 - TBC thiếu phần BẮT BUỘC dù có bất biến rõ ràng → **Thấp**
 
 **5. Định dạng**
-- Sai tag, ID không liên tục, trộn ngôn ngữ trong ô, E2E không phải tiếng Anh, Test_data trống → **Thấp**
+- ID không liên tục, tên màn không rõ loại (màn / dialog / chức năng), trộn ngôn ngữ trong ô, E2E không phải tiếng Anh → **Thấp**
 - Cột kết quả bị điền sẵn → **Thấp**
 
 ## Kết luận
@@ -40,5 +42,5 @@ Chạy **sau** khi `validate_spec.py` đã hết ERROR. Validator chỉ bắt l�
 - **Đạt:** chỉ còn vài Thấp → build
 
 Ghi kết quả vào `<work>/review-report.md`:
-- Bảng tổng: verdict · số TC · số TBC · số gap · findings theo mức
+- Bảng tổng: verdict · số TC · số TBC · số TC Lệch Figma · số lớp khai N/A · findings theo mức
 - Bảng findings: `# | TC | Trục | Mức độ | Vấn đề (trích nguyên văn) | Gợi ý sửa`
