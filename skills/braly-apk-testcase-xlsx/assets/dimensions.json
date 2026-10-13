@@ -1,0 +1,34 @@
+{
+  "_comment": "D1–D13 là chuẩn cố định (lấy từ Coverage Matrix của bộ Fly Note). Chiều riêng của app (D14+) chỉ thêm khi APK có tín hiệu tương ứng — xem 'optional'. Đánh số tiếp D14, D15… theo thứ tự xuất hiện, không nhảy số.",
+  "standard": [
+    {"code": "D1", "name": "Core Functional (Happy path)", "detail": "đi đúng luồng, đúng chức năng chính"},
+    {"code": "D2", "name": "CRUD + Data integrity", "detail": "lưu/đọc/cập nhật/xóa, không mất dữ liệu"},
+    {"code": "D3", "name": "Negative/Edge", "detail": "input rỗng, cực dài, ký tự lạ, emoji, spam thao tác"},
+    {"code": "D4", "name": "Navigation/Backstack", "detail": "back, multi-screen, rotate/resume, mở từ notification/widget"},
+    {"code": "D5", "name": "Offline/Network", "detail": "mất mạng, chập chờn, retry, load online"},
+    {"code": "D6", "name": "Storage/Permissions", "detail": "file picker, lưu file, bộ nhớ đầy, từ chối quyền"},
+    {"code": "D7", "name": "Sync/Backup/Restore", "detail": "đăng nhập, đồng bộ, khôi phục, conflict"},
+    {"code": "D8", "name": "Security/Lock", "detail": "PIN, quên mã, khoá nội dung, dữ liệu riêng tư"},
+    {"code": "D9", "name": "Export/Share/PDF", "detail": "share text, export PDF, encoding, layout"},
+    {"code": "D10", "name": "Widget/Shortcut", "detail": "tạo, cập nhật, mở đúng nội dung, nội dung bị xóa/khoá"},
+    {"code": "D11", "name": "Localization & Input", "detail": "đa ngôn ngữ, emoji, RTL, IME tiếng Việt, copy/paste"},
+    {"code": "D12", "name": "Accessibility", "detail": "font scale, TalkBack, focus order, contrast"},
+    {"code": "D13", "name": "Performance/Stability", "detail": "cold start, lag khi gõ, dữ liệu lớn, crash, ANR"}
+  ],
+  "optional": [
+    {"name": "IAP/Paywall", "detail": "hiện paywall đúng điểm chạm, mua/khôi phục gói, trạng thái premium mở khoá đúng",
+     "signals": ["Google Play Billing (IAP/subscription)", "RevenueCat (IAP)", "com.android.vending.BILLING"]},
+    {"name": "Ads", "detail": "hiện/ẩn quảng cáo đúng điều kiện, tần suất, không che nội dung, premium không thấy ads",
+     "signals": ["Google Mobile Ads / AdMob", "AppLovin (ads)", "ironSource (ads)", "Unity Ads", "Pangle (ads)", "Mintegral (ads)"]},
+    {"name": "Remote Config/Variant", "detail": "mỗi key/variant RC chạy đúng nhánh; fetch lỗi dùng default; giá trị lạ không văng",
+     "signals": ["Firebase Remote Config"]},
+    {"name": "Tracking/Analytics", "detail": "event bắn đúng tên, đủ tham số, đúng thời điểm, không trùng/thiếu",
+     "signals": ["Firebase Analytics", "AppsFlyer (attribution)", "Adjust (attribution)", "DataBuckets (tracking)"]},
+    {"name": "Notification/Reminder", "detail": "lịch nhắc, thông báo đúng giờ, sau reboot, tap mở đúng màn",
+     "signals": ["POST_NOTIFICATIONS", "SCHEDULE_EXACT_ALARM", "RECEIVE_BOOT_COMPLETED", "Firebase Cloud Messaging (push)"]},
+    {"name": "Rate/Update in-app", "detail": "popup đánh giá đúng lượt, in-app update đúng điều kiện",
+     "signals": ["Play In-App Review (rate app)", "Play In-App Update"]},
+    {"name": "Media/Voice", "detail": "ghi âm, voice-to-text, video phát được, xin quyền micro/camera",
+     "signals": ["RECORD_AUDIO", "CAMERA", "Speech recognizer (voice to text)", "Media3 player (video/audio)", "ExoPlayer (video/audio)"]}
+  ]
+}

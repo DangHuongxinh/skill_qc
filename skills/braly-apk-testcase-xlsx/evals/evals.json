@@ -1,0 +1,41 @@
+{
+  "skill_name": "braly-apk-testcase-xlsx",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Gen bộ testcase cho app FlyNote từ file APK C:\\Users\\84386\\Downloads\\408.apk, kèm remote config rc_template.json. Lần này chỉ cần 2 module 'Export PDF & Share' và 'Quyền hệ điều hành'. Chạy tự động, không cần hỏi.",
+      "expected_output": "File xlsx đúng cấu trúc Fly Note (Build Info, Coverage Matrix, 2 sheet module có dashboard Android 16 / 14-15 / 9-13, E2E, Điểm chạm IAP, Câu hỏi Dev, Gap). Expected dùng event thật (ChecklistScr_PDFBtn_Clicked…), không bịa đường dẫn/tên file PDF (→ TBC + Q-ID). Có TC cho POST_NOTIFICATIONS 13+ vs ≤12.",
+      "files": ["C:\\Users\\84386\\Downloads\\408.apk"],
+      "assertions": [
+        "validate_spec.py báo 0 ERROR",
+        "Workbook có đủ các sheet: Build Info, Coverage Matrix test case, 2 sheet module, E2e Regression, Câu hỏi Dev (TBC), Gap Figma-APK",
+        "Header sheet module có Test result (Android 16), (Android 14/15), (Android 9/11/12/13)",
+        "Mọi event nhắc trong expected đều có trong dex_strings.txt",
+        "Mọi 'TBC' đi kèm một Q-ID có trong sheet Câu hỏi Dev",
+        "Có ít nhất 1 TC [PERMISSION] cho POST_NOTIFICATIONS tách Android 13+ và ≤ 12",
+        "Không TC nào có Expected chứa 'hoạt động bình thường' / 'như mong đợi'"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "dev vừa gửi bản build mới nè C:\\Users\\84386\\Downloads\\438.apk, figma thì chưa có link, remote config cũng chưa export được. viết giúp mình bộ test case dạng file excel như mẫu fly note để team chạy regression nha",
+      "expected_output": "Chạy được chỉ với APK: dùng rc_defaults làm danh sách key, Build Info ghi rõ chưa có RC server và chưa đối chiếu Figma; confidence 'Chỉ APK'; báo cáo cuối nêu các hạn chế.",
+      "files": ["C:\\Users\\84386\\Downloads\\438.apk"],
+      "assertions": [
+        "Build Info ghi Figma chưa đối chiếu và Remote Config chưa có giá trị server",
+        "Không có TC nào confidence 'Verified' (vì không có Figma)",
+        "Có module 'Quyền hệ điều hành' và 'Gián đoạn'"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Mình có file testcase FlyNote bản 1.11.29 đã chạy xong một vòng (kết quả đã điền). Giờ có APK 1.11.30, cập nhật bộ testcase cho bản mới nhưng giữ kết quả những case không đổi nhé.",
+      "expected_output": "Chạy lại extract cho APK mới, diff với apk_facts cũ, chỉ sửa module bị ảnh hưởng, build với --carry-results để giữ kết quả các TC không đổi.",
+      "files": [],
+      "assertions": [
+        "Dùng build_workbook.py --carry-results với file cũ",
+        "TC không đổi giữ nguyên ID"
+      ]
+    }
+  ]
+}

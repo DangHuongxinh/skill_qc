@@ -1,0 +1,63 @@
+{
+  "project": "FlyNote",
+  "tester": "",
+  "environments": ["Android 16", "Android 14/15", "Android 9/11/12/13"],
+  "build_info": {
+    "package": "com.eco.note",
+    "version_name": "1.11.29",
+    "version_code": "408",
+    "min_sdk": "23",
+    "target_sdk": "36",
+    "apk_file": "408.apk",
+    "apk_sha256": "56d81ef1b3cf91304ccb4c03fe3930819cc09ed4795ba426461a929423b56444",
+    "figma": "https://www.figma.com/design/<file>/FlyNote",
+    "figma_checked": "Có — 12/14 màn",
+    "remote_config": "remote_config.json (version 214, export 13/10/2026)",
+    "device_explored": "Emulator Medium_Phone_API_36",
+    "notes": "Ví dụ minh hoạ định dạng — không phải bộ test thật."
+  },
+  "dimensions": [
+    {"code": "D1", "name": "Core Functional (Happy path)", "detail": "đi đúng luồng, đúng chức năng chính"},
+    {"code": "D2", "name": "CRUD + Data integrity", "detail": "lưu/đọc/cập nhật/xóa, không mất dữ liệu"},
+    {"code": "D3", "name": "Negative/Edge", "detail": "input rỗng, cực dài, ký tự lạ, emoji, spam thao tác"},
+    {"code": "D4", "name": "Navigation/Backstack", "detail": "back, multi-screen, rotate/resume"},
+    {"code": "D5", "name": "Offline/Network", "detail": "mất mạng, chập chờn, retry"},
+    {"code": "D6", "name": "Storage/Permissions", "detail": "file picker, lưu file, bộ nhớ đầy, từ chối quyền"},
+    {"code": "D7", "name": "Sync/Backup/Restore", "detail": "đăng nhập, đồng bộ, khôi phục"},
+    {"code": "D8", "name": "Security/Lock", "detail": "PIN, quên mã, khoá nội dung"},
+    {"code": "D9", "name": "Export/Share/PDF", "detail": "share text, export PDF"},
+    {"code": "D10", "name": "Widget/Shortcut", "detail": "tạo, cập nhật, mở đúng nội dung"},
+    {"code": "D11", "name": "Localization & Input", "detail": "đa ngôn ngữ, emoji, IME tiếng Việt"},
+    {"code": "D12", "name": "Accessibility", "detail": "font scale, TalkBack"},
+    {"code": "D13", "name": "Performance/Stability", "detail": "cold start, crash, ANR"},
+    {"code": "D14", "name": "IAP/Paywall", "detail": "paywall đúng điểm chạm, mua/khôi phục, premium mở khoá đúng"},
+    {"code": "D15", "name": "Remote Config/Variant", "detail": "mỗi key/variant chạy đúng nhánh; fetch lỗi dùng default"},
+    {"code": "D16", "name": "Tracking/Analytics", "detail": "event đúng tên, đúng thời điểm, không trùng/thiếu"}
+  ],
+  "modules": [
+    {
+      "code": "M01",
+      "name": "Onboarding/First run",
+      "sheet": "Onboarding & First run",
+      "coverage": {"D1": "✓", "D2": "✓", "D3": "✓", "D4": "✓", "D5": "✓", "D11": "✓", "D12": "✓", "D13": "✓", "D14": "✓", "D15": "✓", "D16": "✓*"},
+      "rationale": "D1: chuỗi Navigator → FirstTimeSplash → Onboarding. D2: trạng thái đã onboard phải lưu. D3/D4: skip, back, thoát giữa chừng. D5: mở lần đầu không mạng. D14: paywall sau onboarding (paywall_onboarding_name). D15: nhiều biến thể onboarding/paywall theo RC. D16*: event onboarding chỉ test nếu Dev xác nhận tên event."
+    }
+  ],
+  "e2e": {
+    "groups": [
+      {"title": "Onboarding / First Run", "cases": [
+        {"module": "Onboarding", "step": "Open app first time", "expected": "Splash then Onboarding screen appears, no crash", "test_data": "", "ref": "M01-001"},
+        {"module": "Onboarding", "step": "Finish onboarding, close paywall", "expected": "Lands on Home (MainActivity); onboarding does not show again on relaunch", "test_data": "", "ref": "M01-004"}
+      ]}
+    ]
+  },
+  "iap_touchpoints": [
+    {"touchpoint": "Paywall sau khi kết thúc onboarding", "code": "OB_01", "screen": "PaywallActivity", "condition": "RC paywall_onboarding_name (APK default OB_01); user chưa mua", "refs": ["M01-004"], "evidence": "rc_defaults: paywall_onboarding_name=OB_01"}
+  ],
+  "questions": [
+    {"id": "Q-M01-01", "module": "M01", "question": "Khi Remote Config fetch lỗi ở lần mở đầu tiên, app có vẫn hiện paywall onboarding (dùng default OB_01) hay bỏ qua paywall?", "context": "rc_defaults có paywall_onboarding_name=OB_01; chạy offline trên emulator thấy vào thẳng MainActivity — cần xác nhận đây là chủ đích", "owner": "Dev"}
+  ],
+  "gaps": [
+    {"module": "M01", "screen": "Onboarding slide 2", "type": "Text", "figma": "\"Ghi chú mọi lúc mọi nơi\"", "apk": "\"Ghi chú nhanh mọi lúc\" (string/onboarding_title_2)", "refs": ["M01-002"], "suggestion": "Hỏi Designer/Dev bản nào là chốt"}
+  ]
+}

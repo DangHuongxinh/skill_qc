@@ -1,0 +1,72 @@
+{
+  "code": "M01",
+  "testcases": [
+    {
+      "id": "M01-001",
+      "object": "Navigator",
+      "precondition": "Máy chưa từng cài app",
+      "tag": "FLOW",
+      "title": "Mở app lần đầu đi qua đúng chuỗi màn",
+      "steps": ["Cài app bằng adb install", "Tap icon app trên launcher"],
+      "expected": ["Vào NavigatorActivity → tự chuyển FirstTimeSplashActivity → OnboardingActivity", "Không văng, không màn trắng"],
+      "test_data": "N/A",
+      "note": "",
+      "priority": "Nghiêm trọng",
+      "automatable": "Y",
+      "locator": "activity: com.eco.note.screens.onboarding.OnboardingActivity",
+      "rc_setup": "",
+      "evidence": "manifest: NavigatorActivity (LAUNCHER), FirstTimeSplashActivity, OnboardingActivity; device: snapshot 01-03",
+      "confidence": "Verified",
+      "dims": ["D1", "D4"]
+    },
+    {
+      "id": "M01-002",
+      "object": "Onboarding",
+      "precondition": "Đang ở slide 2 của onboarding",
+      "tag": "GUI",
+      "title": "Verify objects & text slide 2",
+      "steps": ["Observe: ảnh minh hoạ, tiêu đề, mô tả, dot indicator, nút chuyển tiếp"],
+      "expected": ["Tiêu đề hiển thị \"Ghi chú nhanh mọi lúc\" (theo APK)", "Đủ object, không vỡ layout, không đè chữ", "Figma ghi \"Ghi chú mọi lúc mọi nơi\" → xem Gap #1"],
+      "test_data": "N/A",
+      "note": "Lệch Figma: text tiêu đề (Gap #1)",
+      "priority": "Thấp",
+      "automatable": "Y",
+      "locator": "id/tvTitle",
+      "evidence": "strings.tsv: onboarding_title_2; Figma node 12:345",
+      "confidence": "Lệch Figma",
+      "dims": ["D1", "D11"]
+    },
+    {
+      "id": "M01-003",
+      "object": "First Splash",
+      "precondition": "Lần đầu mở app, KHÔNG có mạng",
+      "tag": "EDGE",
+      "title": "Mở app lần đầu khi không có mạng",
+      "steps": ["Bật chế độ máy bay", "Mở app lần đầu"],
+      "expected": ["Splash không kẹt vô hạn, vẫn chuyển sang Onboarding", "BẮT BUỘC: app không văng"],
+      "test_data": "Airplane mode ON",
+      "priority": "Cao",
+      "automatable": "Y",
+      "rc_setup": "fetch fail (offline) → dùng APK defaults",
+      "evidence": "device: chạy offline trên emulator API 36",
+      "confidence": "Chỉ APK",
+      "dims": ["D3", "D5", "D15"]
+    },
+    {
+      "id": "M01-004",
+      "object": "Paywall onboarding",
+      "precondition": "Vừa hoàn tất onboarding, chưa mua gói",
+      "tag": "FLOW",
+      "title": "Paywall hiển thị sau khi kết thúc onboarding",
+      "steps": ["Hoàn tất slide cuối", "Observe màn tiếp theo", "Tap nút đóng trên paywall"],
+      "expected": ["Hiện PaywallActivity biến thể theo RC paywall_onboarding_name (default OB_01)", "Đóng được paywall, vào MainActivity, app dùng được ở trạng thái miễn phí", "TBC: khi RC fetch lỗi có hiện paywall không (Q-M01-01)"],
+      "test_data": "Tài khoản free",
+      "priority": "Cao",
+      "automatable": "Partial",
+      "rc_setup": "paywall_onboarding_name = OB_01",
+      "evidence": "rc_defaults: paywall_onboarding_name=OB_01; manifest: PaywallActivity",
+      "confidence": "TBC",
+      "dims": ["D1", "D14", "D15"]
+    }
+  ]
+}
