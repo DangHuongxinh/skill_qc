@@ -58,6 +58,6 @@
     {"id": "Q-M01-01", "module": "M01", "question": "Khi Remote Config fetch lỗi ở lần mở đầu tiên, app có vẫn hiện paywall onboarding (dùng default OB_01) hay bỏ qua paywall?", "context": "rc_defaults có paywall_onboarding_name=OB_01; chạy offline trên emulator thấy vào thẳng MainActivity — cần xác nhận đây là chủ đích", "owner": "Dev"}
   ],
   "gaps": [
-    {"module": "M01", "screen": "Onboarding slide 2", "type": "Text", "figma": "\"Ghi chú mọi lúc mọi nơi\"", "apk": "\"Ghi chú nhanh mọi lúc\" (string/onboarding_title_2)", "refs": ["M01-002"], "suggestion": "Hỏi Designer/Dev bản nào là chốt"}
+    {"module": "M01", "screen": "Onboarding (fragment_onboarding_normal)", "type": "Text", "figma": "\"Bắt đầu thôi!\" (ví dụ minh hoạ)", "apk": "\"Bắt đầu ngay!\" (string của #tv1, locale vi)", "refs": ["M01-002"], "suggestion": "Hỏi Designer/Dev bản nào là chốt"}
   ]
 }

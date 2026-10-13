@@ -249,9 +249,12 @@ def build_coverage_sheet(wb, spec, module_sheets):
         cov = m.get("coverage", {})
         for j, d in enumerate(dims):
             style(ws.cell(r, 5 + j, cov.get(d["code"], "")), size=14, border=B_HAIR, align=CENTER)
-        sheet, L = module_sheets[m["code"]]
-        ref = "'" + sheet.title.replace("'", "''") + "'"
-        style(ws.cell(r, count_col, f"=COUNTA({ref}!A{L.first}:A{LAST_ROW})"), size=14, border=B_HAIR, align=CENTER)
+        if m["code"] in module_sheets:
+            sheet, L = module_sheets[m["code"]]
+            ref = "'" + sheet.title.replace("'", "''") + "'"
+            style(ws.cell(r, count_col, f"=COUNTA({ref}!A{L.first}:A{LAST_ROW})"), size=14, border=B_HAIR, align=CENTER)
+        else:
+            style(ws.cell(r, count_col, "chưa sinh"), size=11, border=B_HAIR, align=CENTER)
 
     r = 3 + max(len(dims), len(modules))
     style(ws.cell(r, 4, "Ký hiệu: ✓ = bắt buộc test chiều này · ✓* = chỉ test nếu app có hỗ trợ (có điều kiện) · "
@@ -441,10 +444,11 @@ def main():
     ap.add_argument("output_xlsx")
     ap.add_argument("--carry-results", help="previous workbook: copy results for unchanged TCs")
     ap.add_argument("--force", action="store_true", help="build even when the validator reports errors")
+    ap.add_argument("--apk", help="extract_apk.py output dir (same evidence checks as validate_spec.py --apk)")
     args = ap.parse_args()
 
     spec, _ = load_spec(args.spec)
-    errors, warnings, _ = validate(spec)
+    errors, warnings, _ = validate(spec, args.apk)
     if errors and not args.force:
         for e in errors:
             print("ERROR  ", e)
@@ -470,6 +474,8 @@ def main():
     build_info_sheet(wb, spec, {"total": total, "tbc": tbc})
     module_sheets = {}
     for m in spec["modules"]:
+        if m.get("planned_only"):
+            continue          # listed in Coverage Matrix only (partial run)
         module_sheets[m["code"]] = build_module_sheet(wb, m, envs, spec.get("tester", ""), created)
     build_coverage_sheet(wb, spec, module_sheets)       # inserted at index 1 (after Build Info)
     build_e2e_sheet(wb, spec)

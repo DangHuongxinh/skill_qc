@@ -5,7 +5,15 @@ python scripts/parse_remote_config.py <remote_config.json> <work>/rc --apk-facts
 ```
 Script nhận file template của Firebase (Console → Remote Config → menu ⋮ → *Download current config file*) hoặc JSON phẳng `{key: value}`. Kết quả:
 - `rc_matrix.md`: bảng key × kiểu × server default × variant theo điều kiện × APK default × code có dùng không
-- `rc_matrix.json`: bản đầy đủ, kèm `hints` cho từng key
+  - Cột "Nhóm" là parameterGroup đặt trên Firebase, không phải module của app.
+- `rc_matrix.json`, cấu trúc:
+  ```
+  { "version": {...} | null, "conditions": [{name, expression}],
+    "parameters": [ { "key", "group", "type": BOOLEAN|NUMBER|STRING|JSON|…, "server_default",
+                      "conditional": {"<condition>": value}, "description", "apk_default",
+                      "in_apk_defaults": bool, "in_dex": bool|null, "hints": [..] } ],
+    "only_in_apk_defaults": [key…], "findings": ["…"] }
+  ```
 - `findings`: các điểm lệch, mỗi điểm thành TC, câu hỏi Dev hoặc Gap
 
 ## Nguyên tắc

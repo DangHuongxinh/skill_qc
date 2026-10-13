@@ -38,13 +38,20 @@ Thư mục làm việc: `<cwd>/qa-<package>-<versionCode>/` (gọi là `<work>`)
 - Thiếu APK thì dừng và hỏi. Thiếu RC hoặc Figma thì vẫn chạy, nhưng nói rõ phần nào sẽ bị hạn chế.
 - Môi trường mặc định: `Android 16`, `Android 14/15`, `Android 9/11/12/13`. Chỉ đổi khi người dùng yêu cầu.
 - Có emulator/thiết bị không? (`emulator -list-avds`, `adb devices`). Có thì dùng ở Bước 3.
+- **Phạm vi:** mặc định sinh cả app. Nếu người dùng chỉ cần vài module:
+  - Vẫn lập đủ danh sách module trong Coverage Matrix.
+  - Các module chưa sinh đánh `"planned_only": true`. Chúng hiện trong Coverage Matrix với chữ "chưa sinh" và không có sheet.
+  - Quyền hệ điều hành / Gián đoạn chỉ sinh khi nằm trong phạm vi.
 
 ### Bước 1 — Trích xuất APK
 
 ```bash
 python <skill>/scripts/extract_apk.py <app.apk> <work>/apk
 ```
-Đọc `<work>/apk/apk_facts.md` từ đầu đến cuối. Cách đọc và cách grep: `references/apk-analysis.md`.
+- Đọc hết `<work>/apk/apk_facts.md`. Bản này đã được rút gọn, chi tiết đầy đủ nằm ở `apk_facts.json`.
+- Khi viết từng module, mở `layouts.md` ở các layout của module để lấy locator `id/…` và text thật (default | vi).
+- Tra text bằng `python <skill>/scripts/find_strings.py <work>/apk <regex>`.
+- Cách đọc chi tiết: `references/apk-analysis.md`.
 
 ### Bước 2 — Remote Config
 
@@ -66,7 +73,12 @@ python <skill>/scripts/device_snapshot.py <work> <label>
 
 ### Bước 4 — Figma
 
-Đọc và đối chiếu theo `references/figma-crosscheck.md`. Nếu Figma MCP báo chưa xác thực, báo người dùng bật Figma connector trong cài đặt connector của claude.ai, rồi chạy tiếp không có Figma (`confidence = "Chỉ APK"`).
+Đọc và đối chiếu theo `references/figma-crosscheck.md`. Ghi `build_info.figma_checked` theo đúng một trong ba trường hợp:
+- **Đọc được:** `"Có — x/y màn"`.
+- **Figma MCP chưa xác thực:** báo người dùng bật Figma connector trong cài đặt connector của claude.ai. Ghi `"Không — chưa authorize Figma"`.
+- **Không có link:** ghi `"Không — chưa có link Figma"`.
+
+Hai trường hợp sau vẫn chạy tiếp, mọi TC lấy `confidence = "Chỉ APK"`, sheet Gap để trống.
 
 ### Bước 5 — Lập kế hoạch
 
@@ -83,7 +95,7 @@ python <skill>/scripts/device_snapshot.py <work> <label>
 - Câu hỏi Dev, gap và điểm chạm IAP **của module** ghi luôn vào file module (`"questions"`, `"gaps"`, `"iap_touchpoints"`). Loader tự gộp vào workbook.
 - **Song song:** app > 6 module thì giao mỗi module (hoặc nhóm 2–3 module nhỏ) cho một subagent. Brief cho subagent gồm:
   - Đường dẫn skill, các file `references/writing-rules.md`, `references/output-format.md` §3, `references/coverage-and-techniques.md` §4–6
-  - `apk_facts.md`, `rc_matrix.md`, `snapshots/index.md`
+  - `apk_facts.md`, `layouts.md` (chỉ các layout của module), `rc_matrix.md`, `snapshots/index.md`
   - Phạm vi module: Activity, key RC, tiền tố event, coverage đã tick
   - Mã module và dải Q-ID (`Q-Mxx-01…`)
   - Nguyên tắc 1–3 ở trên
@@ -93,16 +105,25 @@ python <skill>/scripts/device_snapshot.py <work> <label>
 ### Bước 7 — Validate + tự soát
 
 ```bash
-python <skill>/scripts/validate_spec.py <work>/spec        # sửa tới khi 0 ERROR
-python <skill>/scripts/validate_spec.py <work>/spec --fix-ids   # nếu ID lệch
+python <skill>/scripts/validate_spec.py <work>/spec --apk <work>/apk           # sửa tới khi 0 ERROR
+python <skill>/scripts/validate_spec.py <work>/spec --apk <work>/apk --fix-ids # sau khi chèn/xoá TC
 ```
-- Đọc mọi WARNING. Cảnh báo "coverage ✓ không có TC", "expected mơ hồ", "thiếu evidence" đều phải sửa hoặc có lý do.
+- Đọc mọi WARNING. Các cảnh báo sau phải sửa, hoặc có lý do rõ ràng nếu giữ:
+  - "coverage ✓ không có TC"
+  - "expected mơ hồ"
+  - "thiếu evidence"
+  - "text trích dẫn không có trong strings.tsv" (dấu hiệu bịa)
+  - "> 40% TC còn TBC"
 - Tự soát theo `references/review-checklist.md`, tốt nhất bằng một subagent mới. Tối đa 3 vòng.
+- **Sửa theo kết quả soát:**
+  - Sửa thẳng trong `modules/Mxx.json`.
+  - TC mới **chèn đúng chỗ** cạnh nhóm liên quan, không dồn xuống cuối.
+  - Chạy `--fix-ids`. Lệnh này đánh lại ID liên tục và tự cập nhật mọi tham chiếu (e2e, IAP, gap, "xem Mxx-nnn").
 
 ### Bước 8 — Build và báo cáo
 
 ```bash
-python <skill>/scripts/build_workbook.py <work>/spec <work>/<Project>_TestCase_v<versionName>.xlsx
+python <skill>/scripts/build_workbook.py <work>/spec <work>/<Project>_TestCase_v<versionName>.xlsx --apk <work>/apk
 ```
 Báo cáo ngắn cho người dùng bằng tiếng Việt:
 - Đường dẫn file xlsx

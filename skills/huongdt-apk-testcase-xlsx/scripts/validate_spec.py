@@ -95,10 +95,56 @@ def as_text(v):
     return "" if v is None else str(v)
 
 
+EVENT_RE = re.compile(r"\b[A-Z][A-Za-z0-9]*(?:_[A-Za-z0-9]+){1,6}\b")
+QUOTE_RE = re.compile(r'"([^"\n]{2,200})"')
+
+
+def load_apk_evidence(apk_dir):
+    """Known UI texts (all locales) + dex constants, for checking quoted text / event names."""
+    texts, dex = set(), set()
+    st = os.path.join(apk_dir, "strings.tsv")
+    if os.path.exists(st):
+        with open(st, encoding="utf-8") as f:
+            next(f, None)
+            for line in f:
+                parts = line.rstrip("\n").split("\t", 2)
+                if len(parts) == 3:
+                    texts.add(parts[2].replace("\\n", "\n").strip())
+    ds = os.path.join(apk_dir, "dex_strings.txt")
+    if os.path.exists(ds):
+        with open(ds, encoding="utf-8") as f:
+            dex = set(f.read().splitlines())
+    lj = os.path.join(apk_dir, "layouts.json")
+    if os.path.exists(lj):
+        with open(lj, encoding="utf-8") as f:
+            for items in json.load(f).values():
+                for it in items:
+                    for k in ("text", "hint", "desc"):
+                        v = it.get(k)
+                        if isinstance(v, str) and "/" not in v and not v.startswith("@"):
+                            texts.add(v.strip())      # literal text written straight in the layout
+    return texts, dex
+
+
+def _text_known(q, texts, dex):
+    q = q.strip()
+    if q in texts or q in dex:
+        return True
+    # tolerate format placeholders: "Ghi chú này sẽ được xuất vào %s" vs the filled-in sentence
+    for t in texts:
+        if "%" in t:
+            pat = re.escape(t)
+            pat = re.sub(r"%(\\\d+\\\$)?[sd]", ".+", pat)
+            if re.fullmatch(pat, q):
+                return True
+    return False
+
+
 # --------------------------------------------------------------------------
-def validate(spec):
+def validate(spec, apk_dir=None):
     errors, warnings, info = [], [], []
     E, W = errors.append, warnings.append
+    texts, dex = load_apk_evidence(apk_dir) if apk_dir else (set(), set())
 
     envs = spec.get("environments") or []
     if not envs:
@@ -146,8 +192,14 @@ def validate(spec):
                 E(f"{where} coverage {d} = {mark!r} (chỉ được ✓, ✓* hoặc rỗng)")
 
         tcs = m.get("testcases", [])
+        if m.get("planned_only"):
+            if tcs:
+                W(f"{where} planned_only nhưng lại có {len(tcs)} TC — bỏ planned_only nếu module đã được sinh")
+            info.append(f"{code} {m.get('name', '')}: chỉ lập kế hoạch (planned_only), chưa sinh TC")
+            continue
         if not tcs:
             W(f"{where} chưa có test case nào")
+        tbc_n = 0
         dims_hit = Counter()
         titles = Counter()
         tags = Counter()
@@ -182,8 +234,23 @@ def validate(spec):
                 if v in low:
                     W(f"{w} expected mơ hồ ({v!r}) → viết lại thành điều quan sát/assert được")
                     break
+            if "TBC" in exp:
+                tbc_n += 1
             if "TBC" in exp and not QID_RE.search(exp):
                 E(f"{w} có TBC nhưng thiếu mã câu hỏi (Q-{code}-nn)")
+            if apk_dir:
+                own = as_text(tc.get("test_data")) + " " + as_text(tc.get("steps")) + " " + as_text(tc.get("precondition"))
+                for line in exp.splitlines():
+                    if "figma" in line.lower():
+                        continue          # quoting the design side of a gap, not the app
+                    for q in QUOTE_RE.findall(line):
+                        if q in own or "TBC" in q:
+                            continue      # echo of user-entered test data, not an app string
+                        if not _text_known(q, texts, dex):
+                            W(f"{w} text trích dẫn \"{q[:50]}\" không có trong strings.tsv/layouts/dex → kiểm lại (bịa?) hoặc ghi nguồn snapshot")
+                for ev in EVENT_RE.findall(exp):
+                    if ev not in dex and ("Scr" in ev or ev.endswith(("_Clicked", "_Show", "_Shown")) or "Dialg" in ev):
+                        W(f"{w} event {ev} không có trong dex_strings.txt")
             for q in QID_RE.findall(exp + " " + as_text(tc.get("steps")) + " " + as_text(tc.get("note"))):
                 used_qids.add(q)
                 if q not in question_set:
@@ -204,6 +271,8 @@ def validate(spec):
                 if dims and d not in dims:
                     E(f"{w} dims dùng {d} chưa khai báo")
                 dims_hit[d] += 1
+        if tcs and tbc_n / len(tcs) > 0.4:
+            W(f"{where} {tbc_n}/{len(tcs)} TC còn TBC (>40%) — chạy thật trên thiết bị / grep thêm để giảm TBC trước khi giao")
         for t, n in titles.items():
             if t and n > 1:
                 W(f"{where} {n} TC trùng title: {t[:60]!r}")
@@ -246,36 +315,76 @@ def validate(spec):
     return errors, warnings, info
 
 
-def fix_ids(spec, module_files):
-    changed = 0
-    for m in spec["modules"]:
-        code = m["code"]
-        mf = module_files.get(code)
-        if not mf:
-            continue
+TCID_RE = re.compile(r"\bM\d{2,3}-\d{3}\b")
+
+
+def _rewrite_refs(obj, mapping):
+    """Replace TC ids inside every string of a JSON structure (refs, 'xem M10-031', …)."""
+    if isinstance(obj, str):
+        return TCID_RE.sub(lambda mt: mapping.get(mt.group(0), mt.group(0)), obj)
+    if isinstance(obj, list):
+        return [_rewrite_refs(x, mapping) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _rewrite_refs(v, mapping) for k, v in obj.items()}
+    return obj
+
+
+def fix_ids(spec_path, module_files):
+    """Renumber TCs in file order (M01-001…) and update every reference to them:
+    e2e/iap/gap refs, 'xem Mxx-nnn' inside expected/notes, module-level questions/gaps."""
+    loaded = {}
+    mapping = {}
+    for code, mf in module_files.items():
         with open(mf, encoding="utf-8") as f:
             md = json.load(f)
+        loaded[mf] = md
         for i, tc in enumerate(md.get("testcases", []), 1):
             want = f"{code}-{i:03d}"
-            if tc.get("id") != want:
-                tc["id"] = want
-                changed += 1
+            old = tc.get("id")
+            if old and old != want:
+                mapping[old] = want
+            tc["id"] = want
+    # two-phase so swapped ids (M01-003 <-> M01-004) don't collide
+    tmp = {old: f"__TMP_{i}__" for i, old in enumerate(mapping)}
+    back = {tmp[old]: new for old, new in mapping.items()}
+
+    def apply(obj):
+        s = json.dumps(obj, ensure_ascii=False)
+        s = TCID_RE.sub(lambda mt: tmp.get(mt.group(0), mt.group(0)), s)
+        s = re.sub(r"__TMP_\d+__", lambda mt: back[mt.group(0)], s)
+        return json.loads(s)
+
+    for mf, md in loaded.items():
+        ids = [tc["id"] for tc in md.get("testcases", [])]
+        md = apply(md)
+        for tc, i in zip(md.get("testcases", []), ids):
+            tc["id"] = i           # ids themselves are already final
         with open(mf, "w", encoding="utf-8") as f:
             json.dump(md, f, ensure_ascii=False, indent=2)
-    return changed
+    wb_path = os.path.join(spec_path, "workbook.json") if os.path.isdir(spec_path) else spec_path
+    if os.path.isdir(spec_path) and os.path.exists(wb_path):
+        with open(wb_path, encoding="utf-8") as f:
+            wb = json.load(f)
+        with open(wb_path, "w", encoding="utf-8") as f:
+            json.dump(apply(wb), f, ensure_ascii=False, indent=2)
+    return mapping
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("spec")
-    ap.add_argument("--fix-ids", action="store_true")
+    ap.add_argument("--fix-ids", action="store_true",
+                    help="đánh lại TC ID theo thứ tự trong file và cập nhật mọi tham chiếu")
+    ap.add_argument("--apk", help="thư mục output của extract_apk.py: kiểm text trích dẫn / event có thật trong APK")
     args = ap.parse_args()
     spec, module_files = load_spec(args.spec)
     if args.fix_ids:
-        n = fix_ids(spec, module_files)
-        print(f"fix-ids: đã đánh lại {n} TC ID (nhớ cập nhật ref trong e2e/iap/gaps nếu có)")
+        if not module_files:
+            sys.exit("--fix-ids cần spec dạng thư mục (workbook.json + modules/)")
+        mapping = fix_ids(args.spec, module_files)
+        print(f"fix-ids: đổi {len(mapping)} TC ID, đã cập nhật tham chiếu trong module + workbook.json")
         spec, module_files = load_spec(args.spec)
-    errors, warnings, info = validate(spec)
+    errors, warnings, info = validate(spec, args.apk)
     for x in info:
         print("INFO   ", x)
     for x in warnings:

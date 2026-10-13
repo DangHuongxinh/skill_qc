@@ -18,10 +18,12 @@ Cần `aapt2` (Android SDK build-tools; script tự tìm trong `ANDROID_HOME` ho
 
 | File | Dùng để |
 |---|---|
-| `apk_facts.md` | Đọc **đầu tiên**: version, Activity, service/receiver/widget, deeplink, quyền, SDK, RC defaults, ứng viên event và product id |
-| `apk_facts.json` | Bản đầy đủ: component kèm intent-filter, `resources.ids` (locator), layouts, xml, assets, `dex.screens`, `obfuscation_ratio` |
-| `strings.tsv` | **Text UI thật** theo locale (`name · locale · value`). Expected về text phải copy từ đây (locale `default` hoặc `vi`) |
-| `dex_strings.txt` | Mọi hằng chuỗi trong code. Grep RC key, tên event, message, URL, product id |
+| `apk_facts.md` | Đọc **đầu tiên** (bản rút gọn): version, Activity, màn trong DEX, service/receiver/widget, deeplink, quyền đã phân loại, SDK, RC defaults, event theo tiền tố màn |
+| `layouts.md` | Mỗi layout của app: view · `#id` · text/hint/desc (default \| vi) · maxLength · inputType. **Nguồn locator và text cho TC GUI** khi chưa chạy thiết bị. Tên layout thường gợi màn: `dialog_confirm_export_pdf`, `activity_text_note` |
+| `apk_facts.json` | Bản đầy đủ: component kèm intent-filter và `foregroundServiceType`, `permissions` (runtime / special / install_time / referenced_not_declared + maxSdkVersion), `rc_defaults` (giá trị đầy đủ), `xml_contents` (file_paths, widget info, shortcuts), assets, `dex.screens` |
+| `strings.tsv` | **Text UI thật** theo locale (`name · locale · value`). Expected về text phải copy từ đây |
+| `events.txt` | Danh sách đầy đủ ứng viên event tracking |
+| `dex_strings.txt` | Mọi hằng chuỗi trong code. Dùng để tra RC key, message, URL, product id, tên file (ví dụ `[FlyNote]_SharePDF.pdf`) |
 
 Cách đọc nhanh:
 - `launchable_activity` + chuỗi `FirstTimeSplash…` / `Splash…` / `Onboarding…` → luồng first run vs re-launch.
@@ -31,15 +33,15 @@ Cách đọc nhanh:
 - Service `QS_TILE` → Quick Settings tile. `BOOT_COMPLETED` receiver → nhắc nhở sau khi khởi động lại máy.
 - `rc_defaults` → giá trị app dùng khi chưa fetch được RC (offline lần đầu).
 
-## 2. Grep
+## 2. Tra cứu (chạy được cả Windows và macOS)
 
 ```bash
-grep -n "^ChecklistScr_" <work>/apk/dex_strings.txt          # event của màn Checklist
-grep -n "paywall" <work>/apk/dex_strings.txt                  # key / tên paywall
-grep -P "\tvi\t" <work>/apk/strings.tsv | grep -i "pdf"       # text tiếng Việt liên quan PDF
-grep -i "max\|limit\|tối đa" <work>/apk/strings.tsv           # giới hạn hiển thị cho người dùng
+python <skill>/scripts/find_strings.py <work>/apk "pdf"                  # name | default | vi cho mọi string khớp
+python <skill>/scripts/find_strings.py <work>/apk "max|limit|tối đa"     # giới hạn hiển thị cho người dùng
+python <skill>/scripts/find_strings.py <work>/apk "^ChecklistScr_" --dex # event / hằng chuỗi trong code
+python <skill>/scripts/find_strings.py <work>/apk --check "Saved as PDF!" "Đã lưu"   # text này có thật không?
 ```
-Trên Windows PowerShell thay bằng `Select-String`, hoặc dùng công cụ Grep của Claude.
+Hoặc dùng công cụ Grep của Claude trên `layouts.md`, `events.txt`, `dex_strings.txt`.
 
 **Quy tắc:** event, key, giới hạn hay message chỉ được đưa vào expected khi grep thấy. Ghi bằng chứng vào `evidence` (ví dụ `dex: "NoteScr_PDFBtn_Clicked"`).
 

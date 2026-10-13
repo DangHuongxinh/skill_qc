@@ -82,7 +82,9 @@ Có thể dùng 1 file duy nhất (testcases nằm trong `modules[]`) cho app nh
   "dimensions": [ {"code": "D1", "name": "Core Functional (Happy path)", "detail": "…"}, "… D13", "D14+ chiều riêng của app" ],
   "modules": [
     {"code": "M01", "name": "Onboarding/First run", "sheet": "Onboarding & First run",
-     "coverage": {"D1": "✓", "D9": "✓*"}, "rationale": "D1: … D9*: chỉ khi …"}
+     "coverage": {"D1": "✓", "D9": "✓*"}, "rationale": "D1: … D9*: chỉ khi …"},
+    {"code": "M02", "name": "Home", "sheet": "Home — danh sách note", "coverage": {"D1": "✓"},
+     "rationale": "…", "planned_only": true}
   ],
   "e2e": {"sheet": "FlyNote E2e Regression", "groups": [
     {"title": "Onboarding / First Run", "cases": [
@@ -123,9 +125,11 @@ Có thể dùng 1 file duy nhất (testcases nằm trong `modules[]`) cho app nh
 ## 4. Lệnh chạy
 
 ```bash
-python scripts/validate_spec.py <work>/spec            # 0 ERROR mới được build; đọc kỹ WARNING
-python scripts/validate_spec.py <work>/spec --fix-ids  # đánh lại TC ID liên tục
-python scripts/build_workbook.py <work>/spec <work>/<Project>_TestCase_v<versionName>.xlsx
+python scripts/validate_spec.py <work>/spec --apk <work>/apk            # 0 ERROR mới được build; đọc kỹ WARNING
+python scripts/validate_spec.py <work>/spec --apk <work>/apk --fix-ids  # đánh lại TC ID + cập nhật mọi tham chiếu
+python scripts/build_workbook.py <work>/spec <work>/<Project>_TestCase_v<versionName>.xlsx --apk <work>/apk
 python scripts/build_workbook.py <work>/spec new.xlsx --carry-results old.xlsx   # build mới, giữ kết quả TC không đổi
 ```
+- `--apk` bật kiểm tra bằng chứng: text trong ngoặc kép và tên event ở expected phải có trong APK.
+- `"planned_only": true` trên module: module chỉ hiện trong Coverage Matrix ("chưa sinh"), không có sheet. Dùng khi chạy một phần app.
 openpyxl không tính sẵn giá trị công thức. Excel / Google Sheets sẽ tự tính khi mở file, đó là hành vi bình thường.

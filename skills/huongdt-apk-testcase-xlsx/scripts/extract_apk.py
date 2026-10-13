@@ -27,6 +27,7 @@ import sys
 import tempfile
 import zipfile
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -93,6 +94,23 @@ STRING_SIGNALS = {
     "android.settings.REQUEST_SCHEDULE_EXACT_ALARM": "Exact alarm permission screen",
     "https://www.googleapis.com/auth/drive": "Google Drive OAuth scope",
 }
+
+# runtime ("dangerous") permissions the user is actually asked for — these need TCs.
+# Everything else in the manifest is install-time (normal/signature) and needs no permission TC.
+RUNTIME_PERMISSIONS = {
+    "POST_NOTIFICATIONS", "CAMERA", "RECORD_AUDIO", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE",
+    "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "READ_MEDIA_AUDIO", "READ_MEDIA_VISUAL_USER_SELECTED",
+    "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "READ_CONTACTS",
+    "WRITE_CONTACTS", "READ_CALENDAR", "WRITE_CALENDAR", "BLUETOOTH_CONNECT", "BLUETOOTH_SCAN",
+    "NEARBY_WIFI_DEVICES", "READ_PHONE_STATE", "CALL_PHONE", "BODY_SENSORS", "ACTIVITY_RECOGNITION",
+}
+# special-access permissions: granted from a Settings screen, not a dialog — also need TCs
+SPECIAL_PERMISSIONS = {"SCHEDULE_EXACT_ALARM", "SYSTEM_ALERT_WINDOW", "MANAGE_EXTERNAL_STORAGE",
+                       "REQUEST_INSTALL_PACKAGES", "WRITE_SETTINGS", "USE_FULL_SCREEN_INTENT"}
+LIBRARY_LAYOUT_PREFIXES = ("abc_", "mtrl_", "material_", "design_", "m3_", "exo_", "notification_",
+                           "select_dialog_", "support_simple_", "custom_dialog", "browser_actions_",
+                           "com_facebook_", "admob_", "gma_", "ime_", "image_frame", "preference_",
+                           "text_view_with_", "splash_screen_view", "fragment_bottom_sheet_bottom", "ads_")
 
 DANGEROUS_PERMISSION_HINTS = {
     "POST_NOTIFICATIONS": "Thông báo (Android 13+ phải xin)",
@@ -283,6 +301,7 @@ def manifest_components(tree, package):
                 "exported": n["attrs"].get("android:exported"),
                 "permission": n["attrs"].get("android:permission"),
                 "screen_orientation": n["attrs"].get("android:screenOrientation"),
+                "fgs_type": n["attrs"].get("android:foregroundServiceType"),
                 "launch_mode": n["attrs"].get("android:launchMode"),
                 "theme": n["attrs"].get("android:theme"),
                 "filters": filters,
@@ -294,15 +313,18 @@ def manifest_components(tree, package):
     return comps, deeplinks, app["attrs"], app_meta
 
 
-def parse_resources(text):
-    """Parse `aapt2 dump resources` -> {type: {name: [(config, value)]}}."""
+def parse_resources(text, id_map=None):
+    """Parse `aapt2 dump resources` -> {type: {name: [(config, value)]}}.
+    If id_map (dict) is given it is filled with {"0x7f12005a": "string/app_name"}."""
     res = defaultdict(lambda: defaultdict(list))
     cur = None
     pending_multi = None
     for raw in text.splitlines():
-        m = re.match(r"^\s+resource 0x[0-9a-f]+ ([\w.]+)/([\w.$-]+)", raw)
+        m = re.match(r"^\s+resource (0x[0-9a-f]+) ([\w.]+)/([\w.$-]+)", raw)
         if m:
-            cur = (m.group(1), m.group(2))
+            cur = (m.group(2), m.group(3))
+            if id_map is not None:
+                id_map[m.group(1)] = f"{m.group(2)}/{m.group(3)}"
             pending_multi = None
             continue
         if cur is None:
@@ -409,7 +431,8 @@ def main():
     facts["shortcuts_xml"] = [c["meta_data"].get("android.app.shortcuts") for c in activities if c["meta_data"].get("android.app.shortcuts")]
 
     # ---- resources
-    res = parse_resources(run([aapt2, "dump", "resources", apk]))
+    id_map = {}
+    res = parse_resources(run([aapt2, "dump", "resources", apk]), id_map)
     strings_rows = []
     for name, vals in sorted(res.get("string", {}).items()):
         for cfg, val in vals:
@@ -454,11 +477,92 @@ def main():
             facts.setdefault("rc_defaults_files", []).append(path)
     facts["rc_defaults"] = rc_defaults
 
-    # widget info details
+    # resolve @0x7f… references (widget info, layouts, xml files)
+    def resolve(v):
+        if isinstance(v, str) and v.startswith("@") and v[1:].startswith("0x"):
+            return id_map.get(v[1:].replace("+", ""), v)
+        return v
+
+    def string_value(ref_name, locale="default"):
+        if not ref_name.startswith("string/"):
+            return None
+        vals = dict(res.get("string", {}).get(ref_name.split("/", 1)[1], []))
+        return vals.get(locale)
+
     for w in facts["widgets"]:
-        ref = w.get("info_xml")
-        if ref and ref.startswith("@"):
-            w["info_xml_note"] = "resource ref " + ref
+        w["info_xml"] = resolve(w.get("info_xml"))
+
+    # ---- layouts: widget tree with id + text, so a TC can name the real locator and string
+    layouts = {}
+    todo = [(name, vals[0][1]) for name, vals in sorted(res.get("layout", {}).items())
+            if not name.startswith(LIBRARY_LAYOUT_PREFIXES)]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        dumps = list(pool.map(lambda nv: run([aapt2, "dump", "xmltree", "--file", nv[1], apk]), todo))
+    for (name, _), dump in zip(todo, dumps):
+        tree = parse_xmltree(dump)
+        items = []
+        for n in iter_nodes(tree):
+            a = n["attrs"]
+            item = {"view": n["tag"].split(".")[-1]}
+            if a.get("android:id"):
+                item["id"] = resolve(a["android:id"]).replace("id/", "")
+            for attr, key in (("android:text", "text"), ("android:hint", "hint"),
+                              ("android:contentDescription", "desc")):
+                if a.get(attr):
+                    ref = resolve(a[attr])
+                    item[key] = ref
+                    sv = string_value(ref) if isinstance(ref, str) else None
+                    if sv is not None:
+                        item[key + "_value"] = sv
+                        vi = string_value(ref, "vi")
+                        if vi:
+                            item[key + "_vi"] = vi
+            for attr, key in (("android:maxLength", "maxLength"), ("android:inputType", "inputType"),
+                              ("android:visibility", "visibility"), ("layout", "include")):
+                if a.get(attr):
+                    item[key] = resolve(a[attr])
+            if len(item) > 1:
+                items.append(item)
+        if items:
+            layouts[name] = items
+    with open(os.path.join(args.out_dir, "layouts.json"), "w", encoding="utf-8") as f:
+        json.dump(layouts, f, ensure_ascii=False, indent=1)
+    with open(os.path.join(args.out_dir, "layouts.md"), "w", encoding="utf-8") as f:
+        f.write("# Layouts của app — view · id · text (default | vi)\n\n"
+                "Dùng để lấy locator (`id/…`) và text thật cho TC GUI khi chưa chạy được thiết bị.\n\n")
+        for name, items in layouts.items():
+            f.write(f"## {name}\n")
+            for it in items:
+                parts = [it["view"]]
+                if it.get("id"):
+                    parts.append(f"#{it['id']}")
+                for key in ("text", "hint", "desc"):
+                    if it.get(key):
+                        v = it.get(key + "_value")
+                        vi = it.get(key + "_vi")
+                        shown = f'"{v}"' if v is not None else it[key]
+                        if vi:
+                            shown += f' | vi "{vi}"'
+                        parts.append(f"{key}={shown}")
+                for key in ("maxLength", "inputType", "include"):
+                    if it.get(key):
+                        parts.append(f"{key}={it[key]}")
+                f.write("- " + " · ".join(str(p).replace("\n", " ") for p in parts) + "\n")
+            f.write("\n")
+    facts["layouts_dumped"] = len(layouts)
+
+    # ---- contents of app xml resources (file_paths, shortcuts, widget info…)
+    xml_contents = {}
+    for name, path in facts["resources"]["xml"].items():
+        if name.startswith(("com_android_billingclient", "splits", "image_share")) or name in ("remote_config_defaults",):
+            continue
+        tree = parse_xmltree(run([aapt2, "dump", "xmltree", "--file", path, apk]))
+        nodes = []
+        for n in iter_nodes(tree):
+            attrs = {k.replace("android:", ""): resolve(v) for k, v in n["attrs"].items()}
+            nodes.append({"tag": n["tag"], **attrs})
+        xml_contents[name] = nodes
+    facts["xml_contents"] = xml_contents
 
     # ---- assets overview
     with zipfile.ZipFile(apk) as z:
@@ -519,6 +623,32 @@ def main():
     perms = badging.get("permissions", [])
     facts["permission_notes"] = {p: note for p in perms for k, note in DANGEROUS_PERMISSION_HINTS.items()
                                  if p.endswith(k)}
+    # declared permissions with maxSdkVersion, classified by how the user grants them
+    declared = {}
+    for n in iter_nodes(mtree):
+        if n["tag"] in ("uses-permission", "uses-permission-sdk-23"):
+            nm = n["attrs"].get("android:name", "")
+            declared[nm] = {"maxSdkVersion": n["attrs"].get("android:maxSdkVersion")}
+    def kind_of(p):
+        if not p.startswith("android.permission."):
+            return "install-time"          # vendor / app-defined permissions are never prompted
+        short = p.rsplit(".", 1)[-1]
+        if short in RUNTIME_PERMISSIONS:
+            return "runtime"
+        if short in SPECIAL_PERMISSIONS:
+            return "special"
+        return "install-time"
+    facts["permissions"] = {
+        "runtime": {p: v for p, v in declared.items() if kind_of(p) == "runtime"},
+        "special": {p: v for p, v in declared.items() if kind_of(p) == "special"},
+        "install_time": sorted(p for p in declared if kind_of(p) == "install-time"),
+        # referenced in code but not declared → the request will silently fail on device
+        "referenced_not_declared": sorted(s for s in all_strings
+                                          if re.fullmatch(r"android\.permission\.[A-Z_]+", s)
+                                          and s not in declared and kind_of(s) in ("runtime", "special")),
+    }
+    facts["foreground_services"] = [{"service": c["name"], "type": c.get("fgs_type")}
+                                    for c in comps if c["kind"] == "service" and c.get("fgs_type")]
 
     # candidate analytics events & product ids.
     # Resource names (R.string.x, R.styleable.X_y, styles…) also live in the dex string pool,
@@ -556,7 +686,10 @@ def main():
     sku = sorted(s for s in printable if re.fullmatch(r"[a-z0-9_.]{4,60}", s)
                  and re.search(r"(premium|vip|pro_|_pro|sub_|_sub|month|week|year|annual|lifetime|remove_?ads|iap|inapp)", s)
                  and s not in resource_names
-                 and not s.startswith(("android", "com.google", "androidx", "bg_", "ic_", "abc_", "mtrl_", "common_")))
+                 and not s.startswith(("android", "com.google", "androidx", "bg_", "ic_", "abc_", "mtrl_", "common_",
+                                       "mdtp_", "measurement.", "is_", "children_", "conditional_", "factory_",
+                                       "fb_", "in_progress", "checkout_", "key_", "app_store_", "billed_",
+                                       "for_the_", "just_price", "dialog_", "access_")))
     urls = sorted({s for s in printable if re.match(r"https?://", s)})
     facts["candidates"] = {
         "events_mixed_case": ev_mixed[:2000],
@@ -604,15 +737,18 @@ def write_summary(f, path):
                 extra.append("LAUNCHER")
             L.append(f"- `{c['name']}` {' · '.join(extra)}")
     L.append("")
-    L.append("## Screens tìm thấy trong DEX (Activity/Fragment/Dialog…)")
-    for s in f["dex"]["screens"][:200]:
-        L.append(f"- `{s}`")
+    roots = tuple(r.replace("/", ".") + "." for r in f["dex"]["app_roots"])
+    L.append("## Màn trong DEX thuộc app (Activity/Fragment/Dialog/BottomSheet…)")
+    for s in f["dex"]["screens"]:
+        if s.startswith(roots) and not s.split(".")[-1].startswith("Base"):
+            L.append(f"- `{s}`")
     L.append("")
-    L.append("## Services / Receivers / Providers")
+    L.append("## Services / Receivers / Providers của app")
     for c in f["components"]:
-        if c["kind"] in ("service", "receiver", "provider"):
+        if c["kind"] in ("service", "receiver", "provider") and c["name"].startswith(roots):
             acts = sorted({a for x in c["filters"] for a in x["actions"] if a})
-            L.append(f"- {c['kind']}: `{c['name']}`" + (f" — {', '.join(acts)}" if acts else ""))
+            fgs = f" · foregroundServiceType={c['fgs_type']}" if c.get("fgs_type") else ""
+            L.append(f"- {c['kind']}: `{c['name']}`" + (f" — {', '.join(acts)}" if acts else "") + fgs)
     L.append("")
     L.append("## Widgets / Shortcuts / Deeplinks")
     for w in f["widgets"]:
@@ -622,41 +758,50 @@ def write_summary(f, path):
     for d in f["deeplinks"]:
         L.append(f"- Deeplink → `{d['component']}` scheme={d['schemes']} host={d['hosts']} path={d['paths']}")
     L.append("")
-    L.append("## Quyền (permissions)")
-    for p in f["badging"]["permissions"]:
-        note = f["permission_notes"].get(p)
-        L.append(f"- `{p}`" + (f" — {note}" if note else ""))
+    P = f["permissions"]
+    L.append("## Quyền")
+    L.append("**Runtime (hiện dialog xin quyền → cần TC):** " +
+             (", ".join(f"`{p}`" + (f" (maxSdk {v['maxSdkVersion']})" if v.get("maxSdkVersion") else "")
+                        for p, v in P["runtime"].items()) or "không có"))
     L.append("")
-    L.append("## SDK phát hiện")
-    for label in f["sdk_signals"]:
-        L.append(f"- {label}")
-    for label in f["string_signals"]:
-        L.append(f"- {label}")
+    L.append("**Đặc biệt (cấp trong Cài đặt → cần TC):** " + (", ".join(f"`{p}`" for p in P["special"]) or "không có"))
     L.append("")
-    L.append(f"## Remote Config defaults trong APK ({len(f['rc_defaults'])} key)")
+    if P["referenced_not_declared"]:
+        L.append("**Code nhắc tới nhưng manifest KHÔNG khai báo** (có thể chỉ là code thư viện; nếu tính năng của app "
+                 "xin quyền này thì luôn bị từ chối → grep để xác định, có tính năng liên quan thì viết TC/câu hỏi Dev): "
+                 + ", ".join(f"`{p}`" for p in P["referenced_not_declared"]))
+        L.append("")
+    L.append(f"Cài đặt sẵn, không cần TC quyền ({len(P['install_time'])}): " +
+             ", ".join(p.rsplit('.', 1)[-1] for p in P["install_time"]))
+    L.append("")
+    L.append("## SDK / tính năng phát hiện")
+    L.append(", ".join(list(f["sdk_signals"]) + list(f["string_signals"])))
+    L.append("")
+    L.append(f"## Remote Config defaults trong APK ({len(f['rc_defaults'])} key — giá trị đầy đủ ở apk_facts.json → rc_defaults)")
     for k, v in f["rc_defaults"].items():
-        vv = v.replace("\n", " ")
-        L.append(f"- `{k}` = `{vv[:120]}`")
+        vv = " ".join(v.split())
+        L.append(f"- `{k}` = `{vv[:80]}{'…' if len(vv) > 80 else ''}`")
     L.append("")
     c = f["candidates"]
-    L.append(f"## Ứng viên event tracking ({c['events_mixed_case_total']}) — xác minh bằng grep `dex_strings.txt` trước khi dùng")
-    L.append(", ".join(f"`{e}`" for e in c["events_mixed_case"][:600]))
+    prefixes = Counter(e.split("_")[0] for e in c["events_mixed_case"])
+    L.append(f"## Event tracking ({c['events_mixed_case_total']}) — danh sách đầy đủ ở `events.txt`")
+    L.append("Theo tiền tố (thường = màn): " + ", ".join(f"`{p}_*` ({n})" for p, n in prefixes.most_common()))
     L.append("")
-    L.append(f"## Chuỗi Mixed_Case khác (tên variant/paywall/…, {len(c['other_mixed_case'])})")
-    L.append(", ".join(f"`{e}`" for e in c["other_mixed_case"][:300]))
+    L.append("## Ứng viên product id (IAP) — xác minh trước khi dùng")
+    L.append(", ".join(f"`{e}`" for e in c["product_id_like"][:80]))
     L.append("")
-    L.append("## Ứng viên product id (IAP)")
-    L.append(", ".join(f"`{e}`" for e in f["candidates"]["product_id_like"][:100]))
-    L.append("")
-    L.append("## Tài nguyên đáng chú ý")
+    L.append("## Tài nguyên")
+    L.append(f"- layouts của app đã dump: {f.get('layouts_dumped', 0)} → `layouts.md` (view · id · text default | vi)")
+    L.append(f"- xml: {', '.join(f['resources']['xml'].keys())} (nội dung ở apk_facts.json → xml_contents)")
     L.append(f"- raw: {', '.join(f['resources']['raw'].keys())}")
-    L.append(f"- xml: {', '.join(f['resources']['xml'].keys())}")
     L.append(f"- assets: {f['assets']['top_dirs']}")
-    L.append(f"- layouts: {len(f['resources']['layouts'])} · ids: {len(f['resources']['ids'])} · menus: {', '.join(f['resources']['menus'])}")
     L.append("")
-    L.append("Chi tiết: `apk_facts.json`, `strings.tsv` (text UI thật), `dex_strings.txt` (grep RC key / event / message).")
+    L.append("Tra cứu: `layouts.md` (locator + text theo màn), `strings.tsv` (mọi text UI), `events.txt`, "
+             "`dex_strings.txt` (grep RC key / message / URL), `python scripts/find_strings.py <apk_dir> <regex>`.")
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(L))
+    with open(os.path.join(os.path.dirname(path), "events.txt"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(c["events_mixed_case"]))
 
 
 if __name__ == "__main__":

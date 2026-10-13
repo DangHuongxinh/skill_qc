@@ -116,6 +116,10 @@ Không có PO, nên **Dev** (hoặc Designer) là người trả lời.
 | `Nghi lỗi` | Dấu hiệu bất thường: crash, string rỗng/sai chính tả, key RC không được code dùng, nút không có action |
 | `TBC` | Expected còn phần TBC |
 
+Mỗi TC chỉ có một giá trị confidence. Khi nhiều điều kiện cùng đúng, lấy theo thứ tự ưu tiên **Nghi lỗi > Lệch Figma > TBC > Chỉ APK > Verified**. Ví dụ: TC vừa nghi lỗi vừa còn TBC thì ghi `Nghi lỗi`, phần TBC vẫn giữ trong expected kèm Q-ID.
+
+**Text trong ngoặc kép** ở expected phải là text có thật: lấy từ `strings.tsv` / `layouts.md` / snapshot (kiểm bằng `find_strings.py --check`). Nếu đó là nội dung người dùng tự nhập, phải xuất hiện y hệt ở Test_data hoặc Steps. `validate_spec.py --apk` cảnh báo mọi câu trích dẫn không tìm thấy.
+
 **evidence:** ghi nguồn ngắn, nhiều nguồn ngăn bằng `;`. Định dạng: `manifest: <component>` · `strings.tsv: <name>` · `dex: "<string>"` · `rc_defaults: k=v` · `rc: k (server=…)` · `device: snapshot 07` · `Figma node 12:345` · `jadx: <Class>.<method>`.
 
 ## 5. Gộp / tách test case

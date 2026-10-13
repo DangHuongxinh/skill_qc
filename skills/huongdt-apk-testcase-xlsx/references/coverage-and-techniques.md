@@ -73,7 +73,11 @@ Rà theo danh sách dưới; mục nào không áp dụng thì bỏ, đừng t�
 
 ## 5. Hai sheet chéo
 
-**Quyền hệ điều hành** (module riêng): lấy danh sách từ `permission_notes` trong apk_facts. Mỗi quyền nguy hiểm có các TC sau:
+**Quyền hệ điều hành** (module riêng): lấy danh sách từ `permissions.runtime` + `permissions.special` trong `apk_facts.json`.
+- `permissions.referenced_not_declared`: quyền code có gọi nhưng manifest không khai báo. Grep để xem tính năng nào dùng. Nếu là tính năng của app (không phải code thư viện), viết TC kiểm tính năng đó khi quyền **luôn bị từ chối**, kèm câu hỏi Dev.
+- Hành vi OS theo version (edge-to-edge, predictive back, foreground service) cũng đặt ở sheet này (`mobile-os-permissions.md`).
+
+Mỗi quyền runtime/đặc biệt có các TC sau:
 - Cấp quyền
 - Từ chối lần 1
 - Từ chối lần 2 / "không hỏi lại" → app hướng dẫn vào Settings (nếu dex có `APPLICATION_DETAILS_SETTINGS`)
