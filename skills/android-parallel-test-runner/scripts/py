@@ -1,0 +1,18 @@
+#!/bin/bash
+# Run a skill script with the first Python that can import openpyxl.
+# (Python 3.15 beta on this Mac segfaults on `import openpyxl`; /usr/bin/python3 works.)
+#
+#   scripts/py <script.py> [args...]
+set -u
+here="$(cd "$(dirname "$0")" && pwd)"
+script="$1"; shift
+[ -f "$script" ] || script="$here/$script"
+for cand in "${APTR_PYTHON:-}" /usr/bin/python3 python3 python3.12 python3.11 python3.10 python3.9; do
+  [ -z "$cand" ] && continue
+  command -v "$cand" >/dev/null 2>&1 || continue
+  if "$cand" -c "import openpyxl" >/dev/null 2>&1; then
+    exec "$cand" "$script" "$@"
+  fi
+done
+echo "Không tìm thấy Python có openpyxl. Cài: /usr/bin/python3 -m pip install --user openpyxl" >&2
+exit 1
