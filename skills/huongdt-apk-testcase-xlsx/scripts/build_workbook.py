@@ -32,13 +32,14 @@ import re
 import sys
 
 import openpyxl
+from openpyxl.comments import Comment
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from validate_spec import (LAYER_LABELS, LAYERS, QID_RE, as_text, layers_na, load_spec,  # noqa: E402
-                           norm_layer, screen_order, sheet_title, validate)
+                           figma_target, norm_layer, screen_order, sheet_title, validate)
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -159,6 +160,23 @@ def section_row(ws, r, last_col, label, fill, bold, extra=None):
         ws.cell(r, 3).value = extra          # N/A reason — column C so it is never counted as a TC
 
 
+def write_expected(cell, tc, layer):
+    if layer != "UI/UX":
+        cell.value = as_text(tc.get("expected"))
+        style(cell, fill=F_WHITE, border=B_THIN, align=WRAP)
+        return
+    target = figma_target(tc.get("figma_url"))
+    if target:
+        cell.value = "Mở Figma"
+        cell.hyperlink = target
+        style(cell, fill=F_WHITE, border=B_THIN, align=CENTER_V)
+        cell.font = Font(name=FONT, size=12, color="FF1155CC", underline="single")
+    else:
+        cell.value = "Chưa có frame Figma"
+        style(cell, fill=F_YELLOW, border=B_THIN, align=CENTER_V)
+        cell.comment = Comment(str(tc.get("figma_missing") or "Chưa xác minh được liên kết."), "QA")
+
+
 def build_module_sheet(wb, m, envs, tester, testers, created):
     L = Layout(len(envs))
     ws = wb.create_sheet(sheet_title(m.get("sheet") or m.get("name")))
@@ -201,10 +219,10 @@ def build_module_sheet(wb, m, envs, tester, testers, created):
                 display[tc["id"]] = f"TC-{n}"
                 style(ws.cell(r, 1, f'=IF(D{r}="","","TC-"&COUNTA({first_d}:$D{r}))'), border=B_THIN, align=CENTER)
                 vals = [(tc.get("object", ""), CENTER), (tc.get("precondition", ""), WRAP),
-                        (tc.get("title", "").strip(), WRAP), (steps_text(tc.get("steps"), tc.get("test_data")), WRAP),
-                        (as_text(tc.get("expected")), WRAP)]
+                        (tc.get("title", "").strip(), WRAP), (steps_text(tc.get("steps"), tc.get("test_data")), WRAP)]
                 for col, (v, al) in enumerate(vals, 2):
                     style(ws.cell(r, col, v), fill=F_WHITE, border=B_THIN, align=al)
+                write_expected(ws.cell(r, 6), tc, layer)
                 for col in range(7, L.note):
                     cell = style(ws.cell(r, col), border=B_THIN, align=CENTER)
                     if col in [L.date_col(k) for k in range(len(envs))]:
@@ -270,6 +288,7 @@ def build_info_sheet(wb, spec, stats):
         ("Số TC có TBC", stats["tbc"]),
         ("Số câu hỏi Dev", len(spec.get("questions", []))),
         ("Ghi chú", bi.get("notes", "")),
+        ("UI/UX có link Figma", stats["figma"]),
     ]
     style(ws.cell(1, 1, "Thông tin build"), size=14, bold=True)
     for i, (k, v) in enumerate(rows, start=3):
@@ -499,7 +518,7 @@ def main():
     wb.remove(wb.active)
 
     refs_by_q = {}
-    tbc = total = 0
+    tbc = total = linked = 0
     per_layer = {k: 0 for k in LAYERS}
     for m in spec["modules"]:
         for i, tc in enumerate(m.get("testcases", [])):
@@ -508,13 +527,17 @@ def main():
             lay = norm_layer(tc.get("layer"))
             if lay:
                 per_layer[lay] += 1
+                if lay == "UI/UX" and figma_target(tc.get("figma_url")):
+                    linked += 1
             blob = as_text(tc.get("expected")) + " " + as_text(tc.get("steps")) + " " + as_text(tc.get("note"))
             if "TBC" in blob:
                 tbc += 1
             for q in set(QID_RE.findall(blob)):
                 refs_by_q.setdefault(q, []).append(tc["id"])
 
-    build_info_sheet(wb, spec, {"total": total, "tbc": tbc,
+    ui = per_layer["UI/UX"]
+    figma_stats = f"{linked}/{ui} TC có link • {ui - linked} TC chưa có frame"
+    build_info_sheet(wb, spec, {"total": total, "tbc": tbc, "figma": figma_stats,
                                 "layers": " · ".join(f"{LAYER_LABELS[k]}: {v}" for k, v in per_layer.items())})
     testers = spec.get("testers") or ([spec["tester"]] if spec.get("tester") else [])
     module_sheets, display = {}, {}
@@ -541,6 +564,7 @@ def main():
     wb.save(args.output_xlsx)
     print(f"OK: {args.output_xlsx}")
     print(f"    sheets={wb.sheetnames}")
+    print(f"    UI/UX Figma: {figma_stats}")
     print(f"    epics={len(module_sheets)} TCs={total} TBC={tbc} questions={len(spec.get('questions', []))} "
           f"warnings={len(warnings)}")
     print("    " + " · ".join(f"{k}={v}" for k, v in per_layer.items()))

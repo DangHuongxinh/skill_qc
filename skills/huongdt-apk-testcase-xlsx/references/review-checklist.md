@@ -32,6 +32,7 @@ Chạy **sau** khi `validate_spec.py` đã hết ERROR. Validator chỉ bắt l�
 - TBC thiếu phần BẮT BUỘC dù có bất biến rõ ràng → **Thấp**
 
 **5. Định dạng**
+- UI/UX có URL frame thật cho từng trạng thái, mở được từ ô F. Không dùng link trang chung, mô tả UI hoặc URL thuần trong ô. Thiếu đích phải có lý do. Soát Ref ID và Q-ID sau khi build, kể cả khi chuyển kết quả cũ.
 - ID không liên tục, tên màn không rõ loại (màn / dialog / chức năng), trộn ngôn ngữ trong ô, E2E không phải tiếng Anh → **Thấp**
 - Cột kết quả bị điền sẵn → **Thấp**
 

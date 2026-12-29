@@ -61,7 +61,7 @@ Chiều mới không có trong danh sách (ví dụ AI/LLM, Bluetooth) vẫn th�
 
 Mỗi epic chia thành các **màn / chức năng** (`screens[]`): mỗi Activity/Fragment/dialog/bottom sheet người dùng thấy, hoặc một chức năng lớn trải qua nhiều màn (ví dụ `Chức năng Xuất PDF`). Mỗi màn rà đủ **5 lớp, đúng thứ tự** dưới đây. Mục nào không áp dụng thì bỏ, đừng tạo TC gượng; nếu cả một lớp không áp dụng thì khai `layers_na` kèm lý do.
 
-1. **UI/UX** — các mục của file mẫu, áp dụng cho từng màn/dialog:
+1. **UI/UX** — dùng các mục sau để chọn hạng mục kiểm tra và frame theo trạng thái. Ô F là link theo `figma-crosscheck.md`, không chép danh sách dưới đây vào TC.
    - `Objects`: đủ object, đúng vị trí, đúng text (liệt kê object từ snapshot / Figma)
    - `Color`: màu nền, chữ, nút, trạng thái (enabled/disabled/selected)
    - `Usability`: kích thước nút / vùng chạm, nút chính dễ bấm
