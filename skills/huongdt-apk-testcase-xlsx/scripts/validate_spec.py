@@ -26,6 +26,7 @@ import os
 import re
 import sys
 from collections import Counter, defaultdict
+from urllib.parse import parse_qs, urlsplit
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -100,6 +101,28 @@ def load_spec(path):
 def norm_layer(v):
     """'edge' / 'Edge case' / 'Flow (Navigation)' → canonical layer name, or None."""
     return _LAYER_ALIASES.get(str(v or "").strip().lower())
+
+
+def figma_target(raw):
+    """Return a clean Figma design deep link. Check frame identity in Figma before authoring."""
+    if not isinstance(raw, str) or re.search(r"[\s\\\x00-\x1f\x7f]", raw):
+        return None
+    try:
+        url = urlsplit(raw)
+    except ValueError:
+        return None
+    if url.scheme != "https" or url.netloc.lower() not in {"www.figma.com", "figma.com"}:
+        return None
+    # Accept links copied from Design, older /file/ URLs and design branches.
+    path = re.fullmatch(r"/(design|file)/([a-zA-Z0-9_-]+)(?:/branch/([a-zA-Z0-9_-]+))?(?:/([^/]+))?/?", url.path)
+    ids = parse_qs(url.query, keep_blank_values=True).get("node-id", [])
+    if not path or len(ids) != 1 or not re.fullmatch(r"[0-9]+[:-][0-9]+", ids[0]):
+        return None
+    node = ids[0].replace(":", "-")
+    if node == "0-0" or path[4] in {".", "..", "branch"} or re.search(r"%2[ef]|%5c", url.path, re.I):
+        return None
+    # Drop temporary sharing tokens, viewport, comments and unrelated parameters.
+    return f"https://www.figma.com{url.path}?node-id={node}"
 
 
 def screen_order(m):
@@ -277,16 +300,30 @@ def validate(spec, apk_dir=None):
             if not steps or (isinstance(steps, list) and not any(str(s).strip() for s in steps)):
                 E(f"{w} thiếu Test_steps")
             exp = as_text(tc.get("expected"))
-            if not exp.strip():
+            if layer == "UI/UX":
+                missing = tc.get("figma_missing")
+                if "figma_url" in tc:
+                    if not figma_target(tc["figma_url"]):
+                        E(f"{w} figma_url phải là link HTTPS Figma Design tới một frame có node-id")
+                    if "figma_missing" in tc:
+                        E(f"{w} chỉ chọn figma_url hoặc figma_missing")
+                elif not isinstance(missing, str) or not missing.strip():
+                    E(f"{w} UI/UX thiếu figma_url tới frame hoặc lý do figma_missing")
+                elif tc.get("confidence") in ("Verified", "Lệch Figma"):
+                    E(f"{w} đã đối chiếu Figma nhưng thiếu figma_url")
+                if "TBC" in exp and not set(QID_RE.findall(exp)).issubset(QID_RE.findall(as_text(tc.get("note")))):
+                    E(f"{w} đưa Q-ID của UI/UX vào note để QA thấy khi cột F là liên kết")
+            elif not exp.strip():
                 E(f"{w} thiếu Expected Result")
             low = exp.lower()
             for v in VAGUE:
                 if v in low:
                     W(f"{w} expected mơ hồ ({v!r}) → viết lại thành điều quan sát/assert được")
                     break
-            if "TBC" in exp:
+            tbc_source = exp + " " + as_text(tc.get("note")) if layer == "UI/UX" else exp
+            if "TBC" in tbc_source:
                 tbc_n += 1
-            if "TBC" in exp and not QID_RE.search(exp):
+            if "TBC" in tbc_source and not QID_RE.search(tbc_source):
                 E(f"{w} có TBC nhưng thiếu mã câu hỏi (Q-{code}-nn)")
             if apk_dir:
                 own = as_text(tc.get("test_data")) + " " + as_text(tc.get("steps")) + " " + as_text(tc.get("precondition"))
@@ -313,8 +350,8 @@ def validate(spec, apk_dir=None):
                 E(f"{w} automatable {tc['automatable']!r} (chỉ: Y/N/Partial)")
             if not tc.get("evidence") and tc.get("confidence") != "TBC":
                 W(f"{w} thiếu evidence (nguồn trong APK/device/RC/Figma)")
-            if "TBC" in exp and tc.get("confidence") not in (None, "TBC", "Nghi lỗi", "Lệch Figma"):
-                W(f"{w} expected có TBC nhưng confidence = {tc.get('confidence')!r}")
+            if "TBC" in tbc_source and tc.get("confidence") not in (None, "TBC", "Nghi lỗi", "Lệch Figma"):
+                W(f"{w} TC có TBC nhưng confidence = {tc.get('confidence')!r}")
             for d in tc.get("dims", []) or []:
                 if dims and d not in dims:
                     E(f"{w} dims dùng {d} chưa khai báo")

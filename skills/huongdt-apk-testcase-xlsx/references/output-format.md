@@ -46,10 +46,10 @@ Thứ tự epic nên đi theo hành trình người dùng: Onboarding → Home �
 | C | Precondition/ Sub Object | `precondition` |
 | D | Descriptions | `title` (không có tag) |
 | E | Steps | `steps[]` → `1) …\n2) …` (script tự đánh số). `test_data` khác `N/A` được nối thêm dòng `Dữ liệu test: …` |
-| F | Expected Result (*) | `expected[]` → mỗi ý một dòng |
+| F | Expected Result (*) | UI/UX dùng hyperlink **Mở Figma** tới frame. Thiếu frame hiện ô vàng có lý do trong ghi chú ô. Bốn lớp còn lại dùng `expected[]` |
 | G/H, I/J, K/L | Test result (env) · Executed Date (env) | **để trống**, QA điền khi chạy. Dropdown `Passed/Failed/Pending/N/A` |
 | M | Tester (*) | để trống; dropdown từ `testers` |
-| N | Note/ Bug ID | `note` (chỉ ghi khi Lệch Figma / Nghi lỗi); QA ghi Bug ID khi Failed |
+| N | Note/ Bug ID | `note` (Lệch Figma, Nghi lỗi, Q-ID của UI/UX); QA ghi Bug ID khi Failed |
 
 **Dòng nhóm** (bắt đầu từ dòng 16):
 - **Dòng màn / chức năng**: nền `#6AA84F`, chữ đậm, tên ở cột B (= `screen`).
@@ -119,7 +119,7 @@ Thứ tự epic nên đi theo hành trình người dùng: Onboarding → Home �
     {"name": "Màn Splash lần đầu", "layers_na": {"Function": "Splash không có thao tác người dùng"}},
     {"name": "Màn Onboarding"}
   ],
-  "testcases": [ { "id": "M01-001", "screen": "Màn Splash lần đầu", "layer": "UI/UX", "...": "..." } ],
+  "testcases": [ { "id": "M01-001", "screen": "Màn Splash lần đầu", "layer": "UI/UX", "figma_url": "https://www.figma.com/design/FILE_KEY/App?node-id=12-345", "...": "..." } ],
   "questions": [], "iap_touchpoints": []
 }
 ```
@@ -137,10 +137,12 @@ Thứ tự epic nên đi theo hành trình người dùng: Onboarding → Home �
 | `object` | ✓ | Đối tượng con ngắn gọn (cột Test Objects) |
 | `precondition` | ✓ | Trạng thái trước khi test: dữ liệu, tài khoản free/premium, OS, mạng, biến thể RC |
 | `title` | ✓ | Câu ngắn mô tả điều kiểm tra (cột Descriptions) |
-| `steps` | ✓ | Mảng bước, mỗi bước một hành động (`Observe: …` cho UI/UX) |
-| `expected` | ✓ | Mảng kết quả quan sát được. `BẮT BUỘC: …` cho bất biến; `TBC: … (Q-Mxx-nn)` khi chưa rõ |
+| `steps` | ✓ | Mảng hành động. UI/UX chỉ ghi cách đến trạng thái cần xem |
+| `figma_url` | UI/UX | HTTPS tới một frame Figma có `node-id` xác thực. Xem `figma-crosscheck.md`. Không lấy link file hoặc trang chung |
+| `figma_missing` | UI/UX thiếu frame | Lý do chưa có đích. Chỉ khai một trong hai trường Figma trên mỗi TC UI/UX |
+| `expected` | Ngoài UI/UX | Mảng kết quả quan sát được. `BẮT BUỘC: …` cho bất biến; `TBC: … (Q-Mxx-nn)` khi chưa rõ |
 | `test_data` |  | Giá trị cụ thể; bỏ trống hoặc `N/A` nếu không cần. Hiện ở cuối cột Steps |
-| `note` |  | Chỉ ghi khi `Lệch Figma: …` / `Nghi lỗi: …` |
+| `note` |  | Ghi khi `Lệch Figma: …` / `Nghi lỗi: …` hoặc Q-ID của UI/UX |
 | `priority` | ✓ | `Nghiêm trọng` · `Cao` · `Trung bình` · `Thấp` |
 | `automatable` | ✓ | `Y` · `N` · `Partial` |
 | `locator` |  | `id/<resource-id>`, `text:"…"`, `activity: <class>`. Chỉ ghi locator đã thấy thật (resources/snapshot) |

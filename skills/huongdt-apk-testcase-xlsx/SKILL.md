@@ -1,6 +1,6 @@
 ---
 name: huongdt-apk-testcase-xlsx
-description: Sinh bộ test case Excel (.xlsx) theo đúng file "Mẫu viết TCs.xlsx" của team cho app Android, lấy file APK do dev build làm nguồn chuẩn, Remote Config để mở rộng nhánh, và Figma để đối chiếu. Không cần PO/PRD. Mỗi lần chạy luôn hỏi trước 5 câu (dự án, APK mới nhất, phạm vi toàn bộ hay vài epic, link Figma, file Remote Config). Mỗi epic một sheet theo mẫu (dashboard theo môi trường, header TC ID · Test Objects · Precondition/ Sub Object · Descriptions · Steps · Expected Result · Test result/Executed Date · Tester · Note/ Bug ID); trong sheet, mỗi màn/chức năng có đủ 5 lớp theo đúng thứ tự UI/UX → Flow (Navigation) → Function → Integration → Edge case. Kèm Build Info, Coverage Matrix, E2E Regression, Điểm chạm IAP, Câu hỏi Dev (TBC). Dùng skill này khi người dùng đưa file .apk/.xapk (kèm hoặc không kèm link Figma, file remote config) và muốn "gen testcase", "sinh bộ test case từ APK", "viết testcase cho build mới", "cập nhật testcase cho epic X", "tạo file testcase theo mẫu", "regression suite cho bản dev vừa build", "testcase cho AI agent chạy automation", kể cả khi họ không nói rõ chữ "xlsx". Không dùng khi nguồn là Epic/User Story/PRD (dùng braly-qa-testcase-generator) hoặc chỉ cần review một bộ test case có sẵn (dùng braly-qa-testcase-reviewer).
+description: Sinh hoặc cập nhật bộ test case Excel theo “Mẫu viết TCs.xlsx” của team từ APK/XAPK/APKS Android, kể cả regression, automation và cập nhật theo epic. APK là nguồn hành vi, Firebase Remote Config bổ sung biến thể. Mỗi TC UI/UX mở thẳng frame Figma của màn và trạng thái qua hyperlink trong Expected Result. Hỏi trước 5 câu về dự án, APK, phạm vi, Figma và Remote Config. Mỗi epic một sheet, mỗi màn đủ 5 lớp UI/UX, Flow, Function, Integration và Edge case. Kèm Build Info, Coverage Matrix, E2E Regression, Điểm chạm IAP và Câu hỏi Dev. Dùng khi người dùng muốn gen testcase, sinh TCs hoặc tạo file Excel từ bản cài Android. Không dùng nếu nguồn là PRD, Epic, User Story hoặc chỉ cần review bộ test case có sẵn.
 ---
 
 # APK → Test case xlsx (theo "Mẫu viết TCs.xlsx")
@@ -11,13 +11,14 @@ Skill biến 3 input thành một workbook test case theo đúng file mẫu củ
 |---|---|---|
 | **APK** (`.apk` / `.xapk` / `.apks`) | **Nguồn chuẩn**: hành vi, màn, text, event, RC default, quyền | ✓ |
 | **Remote Config** (file JSON export từ Firebase) | Ma trận tham số: mỗi key/variant là một nhánh test | Rất nên có |
-| **Link Figma** | Lớp đối chiếu UI: lệch thì ghi vào Note/ Bug ID, không đổi expected | Nên có |
+| **Link Figma** | Đích trực tiếp của TC UI/UX trong cột F. Ghi lệch vào Note/ Bug ID | Nên có |
 
 Không có PO hay business rule. Vì vậy hành vi lấy từ APK, còn chỗ nào APK không trả lời được thì thành **câu hỏi cho Dev**.
 
 ## Nguyên tắc
 
-1. **APK là nguồn chuẩn.** Expected mô tả điều app thật sự làm (static + chạy thật), vì đây là bộ regression cho bản đang build. Figma lệch thì vẫn viết expected theo APK, ghi `Lệch Figma: …` vào `note` (cột Note/ Bug ID) và đánh `confidence = "Lệch Figma"`; không sửa expected theo Figma.
+1. **UI/UX dùng link trực tiếp.** Mỗi TC UI/UX khai `figma_url` tới đúng frame và trạng thái. Ô F (Expected Result) chỉ hiện hyperlink **Mở Figma**. Không diễn giải giao diện ở Steps, Descriptions hay Expected. Thiếu frame thì khai `figma_missing` cùng lý do, tuyệt đối không đoán node hoặc dùng trang chung. Xem `references/figma-crosscheck.md`.
+   - **APK là nguồn hành vi.** Bốn lớp còn lại viết expected theo APK. Nếu lệch, giữ link của UI/UX, ghi chênh lệch vào `note` (Note/ Bug ID) và đánh `confidence = "Lệch Figma"`.
    - Ngoại lệ: crash, ANR, text placeholder chưa thay, nút chết. Những thứ này không bao giờ là chủ đích, nên expected ghi hành vi đúng và đánh `Nghi lỗi`.
 2. **Không bịa.** Text, giới hạn, tên event, thời gian, điều kiện hiện paywall chỉ được viết khi có bằng chứng (`strings.tsv`, `dex_strings.txt`, `rc_defaults`, snapshot, Figma). Không có bằng chứng → `TBC: <câu hỏi> (Q-Mxx-nn)` + thêm câu hỏi Dev. Bịa một chi tiết là cả TC sai, QA sẽ báo fail oan hoặc bỏ sót bug.
 3. **Mỗi màn / chức năng đủ 5 lớp, đúng thứ tự:** **UI/UX → Flow (Navigation) → Function → Integration → Edge case.** Lớp nào thật sự không áp dụng thì khai `layers_na` kèm lý do, không bỏ trống im lặng. Validator chặn build nếu thiếu lớp hoặc sai thứ tự. Định nghĩa từng lớp: `references/writing-rules.md` §2.
@@ -86,12 +87,12 @@ python <skill>/scripts/device_snapshot.py <work> <label>
 
 ### Bước 4 — Figma
 
-Đọc và đối chiếu theo `references/figma-crosscheck.md`. Ghi `build_info.figma_checked` theo đúng một trong ba trường hợp:
+Đọc `references/figma-crosscheck.md` và lập `figma/mapping.md` theo từng màn, trạng thái, biến thể và URL frame đã kiểm tra. Ghi `build_info.figma_checked` theo đúng một trong ba trường hợp:
 - **Đọc được:** `"Có — x/y màn"`.
-- **Figma MCP chưa xác thực:** báo người dùng bật Figma connector trong cài đặt connector của claude.ai. Ghi `"Không — chưa authorize Figma"`.
+- **Figma MCP chưa xác thực:** báo người dùng kết nối Figma trong công cụ đang dùng. Ghi `"Không — chưa authorize Figma"`.
 - **Không có link:** ghi `"Không — chưa có link Figma"`.
 
-Hai trường hợp sau vẫn chạy tiếp, mọi TC lấy `confidence = "Chỉ APK"`.
+Hai trường hợp sau vẫn chạy tiếp, khai `figma_missing` cho UI/UX. Không đánh Verified khi thiếu đối chiếu.
 
 ### Bước 5 — Lập kế hoạch
 
@@ -110,7 +111,7 @@ Hai trường hợp sau vẫn chạy tiếp, mọi TC lấy `confidence = "Chỉ
 - Câu hỏi Dev và điểm chạm IAP **của epic** ghi luôn vào file epic (`"questions"`, `"iap_touchpoints"`). Loader tự gộp vào workbook.
 - **Song song:** app > 6 epic thì giao mỗi epic (hoặc nhóm 2–3 epic nhỏ) cho một subagent. Brief cho subagent gồm:
   - Đường dẫn skill, các file `references/writing-rules.md`, `references/output-format.md` §3, `references/coverage-and-techniques.md` §4–6
-  - `apk_facts.md`, `layouts.md` (chỉ các layout của epic), `rc_matrix.md`, `snapshots/index.md`
+  - `apk_facts.md`, `layouts.md` (chỉ các layout của epic), `rc_matrix.md`, `snapshots/index.md`, `figma/mapping.md` và quy tắc `figma_url` hoặc `figma_missing` cho từng TC UI/UX
   - Phạm vi epic: danh sách màn, Activity, key RC, tiền tố event, coverage đã tick
   - Mã epic và dải Q-ID (`Q-Mxx-01…`)
   - Nguyên tắc 1–4 ở trên, nhấn mạnh quy tắc 5 lớp
@@ -123,7 +124,7 @@ Hai trường hợp sau vẫn chạy tiếp, mọi TC lấy `confidence = "Chỉ
 python <skill>/scripts/validate_spec.py <work>/spec --apk <work>/apk           # sửa tới khi 0 ERROR
 python <skill>/scripts/validate_spec.py <work>/spec --apk <work>/apk --fix-ids # sắp TC theo màn → lớp, đánh lại ID
 ```
-- ERROR hay gặp: màn thiếu lớp (viết TC hoặc khai `layers_na` có lý do), sai thứ tự lớp / màn bị tách đoạn (chạy `--fix-ids`).
+- ERROR hay gặp: UI/UX thiếu đích và lý do, link thiếu `node-id`, màn thiếu lớp (viết TC hoặc khai `layers_na` có lý do), sai thứ tự lớp / màn bị tách đoạn (chạy `--fix-ids`).
 - Đọc mọi WARNING. Các cảnh báo sau phải sửa, hoặc có lý do rõ ràng nếu giữ:
   - "coverage ✓ không có TC"
   - "expected mơ hồ"
@@ -142,6 +143,7 @@ python <skill>/scripts/build_workbook.py <work>/spec <work>/<Project>_TestCase_v
 ```
 Báo cáo ngắn cho người dùng bằng tiếng Việt:
 - Đường dẫn file xlsx
+- Số TC UI/UX có hyperlink trực tiếp / tổng UI/UX và các màn còn thiếu frame kèm lý do
 - Phạm vi (toàn bộ / epic nào), số epic, số màn, số TC, phân bổ theo 5 lớp
 - Số TC TBC, số câu hỏi Dev, số TC `Lệch Figma`, số TC `Nghi lỗi` (kèm 3–5 cái đáng chú ý nhất)
 - Các lớp khai N/A và lý do (nếu có)
@@ -154,7 +156,7 @@ Dùng khi Bước 0 tìm thấy lần chạy trước của dự án.
 
 1. Chạy lại Bước 1–2 vào thư mục mới `qa-<package>-<versionCode mới>/`.
 2. So `apk_facts.json` và `rc_matrix.json` với bản cũ: Activity, string, event, key RC, quyền thêm/bớt/đổi.
-3. Copy spec cũ sang.
+3. Copy spec cũ sang. Với spec cũ chưa có trường Figma, bổ sung liên kết hoặc lý do theo `references/figma-crosscheck.md` trên bản sao. Giữ nguyên ID, title và kết quả cũ.
    - **Toàn bộ app:** sửa mọi epic bị ảnh hưởng theo kết quả so sánh.
    - **Một vài epic:** chỉ viết lại các epic người dùng chọn (và epic mới nếu có); epic khác giữ nguyên spec cũ.
    - TC không đổi thì giữ nguyên `id` và nội dung.

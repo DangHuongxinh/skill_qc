@@ -56,17 +56,19 @@ Trạng thái **trước** bước 1, cụ thể tới mức tái lập được
 - ❌ `App đã mở` (thiếu dữ liệu và trạng thái) · `Bình thường`
 
 ### title — Descriptions
-Câu nêu **điều kiểm tra**, không lặp lại các bước, **không có tag** (lớp đã thể hiện bằng dòng nhóm). UI/UX dùng mẫu `Verify <đối tượng> hiển thị đúng Design` / `Verify <màn> khi <điều kiện>`.
+Câu nêu **điều kiểm tra**, không lặp lại các bước, **không có tag** (lớp đã thể hiện bằng dòng nhóm). UI/UX chỉ đặt tên hạng mục và trạng thái ngắn gọn, ví dụ `Thư viện trống`.
 
 ### steps — Steps
 - Mỗi phần tử là **một hành động**. Script tự đánh số `1) 2) 3)`, nên đừng tự đánh số.
 - Động từ đứng đầu: `Tap …`, `Vuốt trái trên vùng nội dung`, `Bật chế độ máy bay`, `Nhập …`, `Bấm nút Back hệ thống`, `Thoát hẳn app`, `Mở lại app từ launcher`.
-- UI/UX: `Observe: logo, progress bar, vùng badge phía dưới`. Liệt kê các object cần thấy, lấy từ snapshot hoặc Figma.
+- UI/UX chỉ ghi thao tác đến trạng thái cần kiểm tra, ví dụ `Mở Thư viện khi chưa có ảnh`. Không chép lại thành phần, màu sắc, nhãn hay bố cục trong Steps.
 - Được dùng lệnh adb khi đó là cách kiểm chứng: `Dùng adb shell ls để kiểm tra thư mục lưu file`.
 - Đếm / lặp phải có số cụ thể: `Tap nút chuyển tiếp 10 lần liên tục trong 2 giây`, `Mở lại app 3 lần liên tiếp`.
 
 ### expected — Expected Result (*)
-Mỗi phần tử là **một điều quan sát hoặc assert được**:
+**UI/UX** dùng `figma_url` hoặc `figma_missing` theo `figma-crosscheck.md`. Không viết mô tả UI vào `expected`. Nếu có Q-ID, ghi `TBC (Q-Mxx-nn)` trong `note`. Đưa kiểm tra hành vi vào lớp tương ứng.
+
+**Bốn lớp còn lại** dùng `expected`. Mỗi phần tử là một điều quan sát hoặc assert được.
 - Màn / Activity đích: `Vào CheckListActivity đúng checklist đã chọn`
 - Text chính xác: `Hiện thông báo "Đã lưu dưới dạng PDF"`
 - Trạng thái: `Nút Lưu chuyển sang disabled`, `Item hiện tag ghim`
@@ -82,7 +84,7 @@ Mỗi phần tử là **một điều quan sát hoặc assert được**:
 Giá trị cụ thể; bỏ trống hoặc `N/A` nếu không cần. File mẫu không có cột Test data, nên script nối vào cuối ô Steps dạng `Dữ liệu test: …` (và lưu ở cột ẩn `Test_data`). Ví dụ: `Airplane mode ON`, `Variant = ob2`, `30 note`, `Tiêu đề 200 ký tự`, `Ghi chú ❤️ của tôi 😄`, `Mã 4 số`.
 
 ### note — Note/ Bug ID
-Bỏ trống mặc định (QA sẽ ghi Bug ID khi Failed). Chỉ ghi khi:
+Bỏ trống mặc định (QA sẽ ghi Bug ID khi Failed). Có thể ghi Q-ID cho UI/UX hoặc các ghi chú sau.
 - `Lệch Figma: Figma ghi "…", APK là "…" — hỏi Designer/Dev bản nào chốt`
 - `Nghi lỗi: <hiện tượng>` (crash, text rỗng, nút không phản hồi…)
 
@@ -90,11 +92,11 @@ Bỏ trống mặc định (QA sẽ ghi Bug ID khi Failed). Chỉ ghi khi:
 
 Không có PO, nên **Dev** (hoặc Designer) là người trả lời.
 - Chỉ dùng TBC khi hành vi **không quan sát được** từ APK, device, RC hoặc Figma. Ví dụ: banner chỉ hiện theo điều kiện server, logic ghi đè file, ngưỡng thời gian không lộ ra. Khi đó:
-  - Expected ghi `TBC: <câu hỏi ngắn> (Q-Mxx-nn)`.
+  - Với UI/UX, đặt mã câu hỏi ở note như hướng dẫn trên. Ngoài UI/UX, Expected ghi `TBC: <câu hỏi ngắn> (Q-Mxx-nn)`.
   - Thêm câu hỏi vào `questions[]` với ID đó.
   - `context` ghi bạn đã thấy gì, ví dụ "chạy 3 lần không thấy banner; dex có string `refresh_banner`".
 - Một câu hỏi có thể dùng cho nhiều TC. Đánh số theo epic: `Q-M15-01`, `Q-M15-02`…
-- Vẫn viết phần **chắc chắn** bên cạnh TBC. Bất biến thì đánh dấu `BẮT BUỘC:` vì nó đúng bất kể câu trả lời. Ví dụ:
+- Với bốn lớp ngoài UI/UX, vẫn viết phần **chắc chắn** bên cạnh TBC. Bất biến thì đánh dấu `BẮT BUỘC:` vì nó đúng bất kể câu trả lời. Ví dụ:
   - `TBC: ghi đè file cũ hay tạo file thứ hai (Q-M15-02)`
   - `BẮT BUỘC: không được im lặng ghi đè file mà người dùng đã chia sẻ đi`
 - Bất biến phổ biến: không văng / không ANR, không mất dữ liệu, không lộ nội dung đã khoá, không trừ tiền hai lần, không chặn người dùng vào app khi từ chối quyền không bắt buộc.
@@ -123,7 +125,7 @@ Không có PO, nên **Dev** (hoặc Designer) là người trả lời.
 |---|---|
 | `Verified` | Hành vi thấy trên APK (static hoặc device) **và** khớp Figma |
 | `Chỉ APK` | Thấy trên APK nhưng chưa đối chiếu được Figma (không có màn tương ứng / chưa đọc được Figma) |
-| `Lệch Figma` | APK khác Figma. Expected theo APK, lệch ghi ở `note` |
+| `Lệch Figma` | APK khác Figma. Giữ link UI/UX và ghi lệch ở `note` |
 | `Nghi lỗi` | Dấu hiệu bất thường: crash, string rỗng/sai chính tả, key RC không được code dùng, nút không có action |
 | `TBC` | Expected còn phần TBC |
 
