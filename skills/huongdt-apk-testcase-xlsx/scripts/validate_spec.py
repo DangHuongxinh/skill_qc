@@ -12,12 +12,15 @@ declared N/A with a reason in screens[].layers_na):
     UI/UX -> Flow -> Function -> Integration -> Edge case
 
 Usage:
-    python validate_spec.py <spec.json|spec_dir> [--fix-ids] [--apk <dir>]
+    python validate_spec.py <spec.json|spec_dir> [--fix-ids [--keep-ids]] [--apk <dir>]
 
 Exit code 1 when there are ERRORs (build_workbook.py refuses to build then).
 WARNINGs are quality smells the self-review step must look at.
 --fix-ids sorts TCs (screen order, then layer order) and renumbers them M01-001…
-in place, updating every reference.
+in place, updating every reference. With --keep-ids (spec already delivered / executed)
+existing ids stay untouched and only new TCs get the next free number, so results and
+bug reports of earlier builds still point at the same test case.
+ISTQB rules (risk, oracle, coverage models, TC quality) live in istqb_checks.py.
 """
 import argparse
 import glob
@@ -27,6 +30,9 @@ import re
 import sys
 from collections import Counter, defaultdict
 from urllib.parse import parse_qs, urlsplit
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import istqb_checks  # noqa: E402
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -56,6 +62,7 @@ VAGUE = [
     "hoạt động bình thường", "hoạt động đúng", "hiển thị bình thường", "hiển thị đúng như mong đợi",
     "như mong đợi", "đúng yêu cầu", "ổn định", "không có vấn đề", "chạy ổn", "hoạt động tốt",
     "works fine", "works correctly", "as expected", "works as expected", "properly",
+    "đúng design", "đúng thiết kế", "khớp figma", "phù hợp", "hợp lý", "nhanh chóng", "nếu cần", "đẹp mắt",
 ]
 SHEET_BAD = re.compile(r"[\[\]:*?/\\]")
 
@@ -76,7 +83,7 @@ def load_spec(path):
             module_files[code] = mf
             # module-level questions / gaps / IAP touchpoints are merged into the
             # workbook lists, so parallel agents never have to edit workbook.json
-            for key in ("questions", "gaps", "iap_touchpoints"):
+            for key in ("questions", "gaps", "iap_touchpoints", "charters", "data_sets", "env_requirements", "impact"):
                 if md.get(key):
                     spec.setdefault(key, [])
                     spec[key] = spec[key] + md.pop(key)
@@ -315,7 +322,7 @@ def validate(spec, apk_dir=None):
                     E(f"{w} đưa Q-ID của UI/UX vào note để QA thấy khi cột F là liên kết")
             elif not exp.strip():
                 E(f"{w} thiếu Expected Result")
-            low = exp.lower()
+            low = "" if layer == "UI/UX" else exp.lower()
             for v in VAGUE:
                 if v in low:
                     W(f"{w} expected mơ hồ ({v!r}) → viết lại thành điều quan sát/assert được")
@@ -389,6 +396,11 @@ def validate(spec, apk_dir=None):
         W(f"Có {len(spec['gaps'])} mục gaps nhưng workbook không còn sheet Gap Figma-APK — ghi lệch Figma "
           "vào note của TC (\"Lệch Figma: …\"), hiện ở cột Note/ Bug ID")
 
+    istqb_checks.check(spec, E, W, info)
+    if apk_dir and os.path.exists(os.path.join(apk_dir, "apk_facts.json")):
+        with open(os.path.join(apk_dir, "apk_facts.json"), encoding="utf-8") as f:
+            istqb_checks.check_apk(spec, json.load(f), E, W)
+
     total = sum(tag_total.values())
     if total:
         info.append("Tổng " + str(total) + " TC · "
@@ -450,7 +462,7 @@ def _rewrite_refs(obj, mapping):
     return obj
 
 
-def fix_ids(spec_path, module_files):
+def fix_ids(spec_path, module_files, keep=False):
     """Renumber TCs in file order (M01-001…) and update every reference to them:
     e2e/iap/gap refs, 'xem Mxx-nnn' inside expected/notes, module-level questions/gaps."""
     loaded = {}
@@ -464,8 +476,17 @@ def fix_ids(spec_path, module_files):
             order.get((tc.get("screen") or "").strip(), len(order)),
             LAYERS.index(norm_layer(tc.get("layer"))) if norm_layer(tc.get("layer")) else len(LAYERS)))
         loaded[mf] = md
+        used = [int(x.rsplit("-", 1)[1]) for x in
+                [tc.get("id") or "" for tc in md["testcases"]] + (md.get("retired_ids") or [])
+                if re.fullmatch(rf"{code}-\d{{3}}", x)]
+        nxt = max(used, default=0)
         for i, tc in enumerate(md.get("testcases", []), 1):
             want = f"{code}-{i:03d}"
+            if keep:
+                if re.fullmatch(rf"{code}-\d{{3}}", tc.get("id") or ""):
+                    continue
+                nxt += 1                  # never reuse the number of a deleted TC (retired_ids)
+                want = f"{code}-{nxt:03d}"
             old = tc.get("id")
             if old and old != want:
                 mapping[old] = want
@@ -501,13 +522,15 @@ def main():
     ap.add_argument("spec")
     ap.add_argument("--fix-ids", action="store_true",
                     help="sắp TC theo màn → lớp, đánh lại TC ID và cập nhật mọi tham chiếu")
+    ap.add_argument("--keep-ids", action="store_true",
+                    help="dùng với --fix-ids: giữ nguyên ID cũ, chỉ cấp số mới cho TC chưa có ID")
     ap.add_argument("--apk", help="thư mục output của extract_apk.py: kiểm text trích dẫn / event có thật trong APK")
     args = ap.parse_args()
     spec, module_files = load_spec(args.spec)
     if args.fix_ids:
         if not module_files:
             sys.exit("--fix-ids cần spec dạng thư mục (workbook.json + modules/)")
-        mapping = fix_ids(args.spec, module_files)
+        mapping = fix_ids(args.spec, module_files, args.keep_ids)
         print(f"fix-ids: đã sắp TC theo màn → lớp, đổi {len(mapping)} TC ID, cập nhật tham chiếu trong module + workbook.json")
         spec, module_files = load_spec(args.spec)
     errors, warnings, info = validate(spec, args.apk)

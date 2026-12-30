@@ -13,19 +13,20 @@ Skill biến 3 input thành một workbook test case theo đúng file mẫu củ
 | **Remote Config** (file JSON export từ Firebase) | Ma trận tham số: mỗi key/variant là một nhánh test | Rất nên có |
 | **Link Figma** | Đích trực tiếp của TC UI/UX trong cột F. Ghi lệch vào Note/ Bug ID | Nên có |
 
-Không có PO hay business rule. Vì vậy hành vi lấy từ APK, còn chỗ nào APK không trả lời được thì thành **câu hỏi cho Dev**.
+Thường không có PRD. Vì vậy hành vi lấy từ APK, còn chỗ nào APK không trả lời được thì thành **câu hỏi cho Dev**. Thiết kế test theo ISTQB CTFL v4.0.1 và CTAL-TA v4.0: rủi ro trước, kỹ thuật và độ phủ đo được, rồi mới viết TC.
 
 ## Nguyên tắc
 
 1. **UI/UX dùng link trực tiếp.** Mỗi TC UI/UX khai `figma_url` tới đúng frame và trạng thái. Ô F (Expected Result) chỉ hiện hyperlink **Mở Figma**. Không diễn giải giao diện ở Steps, Descriptions hay Expected. Thiếu frame thì khai `figma_missing` cùng lý do, tuyệt đối không đoán node hoặc dùng trang chung. Xem `references/figma-crosscheck.md`.
-   - **APK là nguồn hành vi.** Bốn lớp còn lại viết expected theo APK. Nếu lệch, giữ link của UI/UX, ghi chênh lệch vào `note` (Note/ Bug ID) và đánh `confidence = "Lệch Figma"`.
-   - Ngoại lệ: crash, ANR, text placeholder chưa thay, nút chết. Những thứ này không bao giờ là chủ đích, nên expected ghi hành vi đúng và đánh `Nghi lỗi`.
+   - **Bốn lớp còn lại: APK là nguồn về việc app ĐANG làm gì, không phải bằng chứng là nó ĐÚNG.** Expected mô tả điều app thật sự làm (static + chạy thật), và mỗi TC khai `oracle` = căn cứ để coi điều đó là đúng. TC `Nghiêm trọng`/`Cao` không được chỉ dựa vào APK (`references/istqb-criteria.md` §2). Nếu Figma lệch, giữ link của UI/UX, ghi `Lệch Figma: …` vào `note` (cột Note/ Bug ID) và đánh `confidence = "Lệch Figma"`.
+   - Ngoại lệ: crash, ANR, text placeholder chưa thay, nút chết. Tương tự khi APK trái với spec Dev xác nhận, quy định Android/Google Play, hoặc bất biến (mất dữ liệu, lộ note khoá, sai tiền). Những thứ này không phải chủ đích, nên expected ghi hành vi đúng và đánh `Nghi lỗi`.
 2. **Không bịa.** Text, giới hạn, tên event, thời gian, điều kiện hiện paywall chỉ được viết khi có bằng chứng (`strings.tsv`, `dex_strings.txt`, `rc_defaults`, snapshot, Figma). Không có bằng chứng → `TBC: <câu hỏi> (Q-Mxx-nn)` + thêm câu hỏi Dev. Bịa một chi tiết là cả TC sai, QA sẽ báo fail oan hoặc bỏ sót bug.
 3. **Mỗi màn / chức năng đủ 5 lớp, đúng thứ tự:** **UI/UX → Flow (Navigation) → Function → Integration → Edge case.** Lớp nào thật sự không áp dụng thì khai `layers_na` kèm lý do, không bỏ trống im lặng. Validator chặn build nếu thiếu lớp hoặc sai thứ tự. Định nghĩa từng lớp: `references/writing-rules.md` §2.
-4. **Mỗi TC có `evidence`.** Khi bị hỏi "sao expected lại thế này", có thể chỉ ra nguồn. Đây cũng là thứ giúp diff khi có build mới.
-5. **Viết nội dung, không dựng file.** Bạn viết JSON spec; `scripts/build_workbook.py` dựng xlsx theo layout của file mẫu (dashboard, công thức, dropdown, dòng màn/lớp, cột ẩn, style). Không sửa xlsx bằng tay hay openpyxl tự viết, vì cấu trúc sẽ trôi giữa các lần chạy.
-6. **Văn phong:** nội dung TC viết tiếng Việt (giữ nguyên văn text UI, tên Activity, event, key RC); sheet E2E viết tiếng Anh. Chi tiết trong `references/writing-rules.md`.
-7. **An toàn:**
+4. **Rủi ro trước, TC sau; độ phủ phải đo được.** Mỗi epic khai `risks[]` (khả năng × ảnh hưởng) và `models[]` (coverage item theo kỹ thuật) trước khi viết TC. Priority suy từ rủi ro. Số lượng TC không phải mục tiêu.
+5. **Mỗi TC có `evidence`.** Khi bị hỏi "sao expected lại thế này", có thể chỉ ra nguồn. Đây cũng là thứ giúp diff khi có build mới.
+6. **Viết nội dung, không dựng file.** Bạn viết JSON spec; `scripts/build_workbook.py` dựng xlsx theo layout của file mẫu (dashboard, công thức, dropdown, dòng màn/lớp, cột ẩn, style). Không sửa xlsx bằng tay hay openpyxl tự viết, vì cấu trúc sẽ trôi giữa các lần chạy.
+7. **Văn phong:** nội dung TC viết tiếng Việt (giữ nguyên văn text UI, tên Activity, event, key RC); sheet E2E viết tiếng Anh. Chi tiết trong `references/writing-rules.md`.
+8. **An toàn:**
    - Chỉ cài APK lên emulator hoặc thiết bị người dùng chỉ định.
    - Hỏi trước khi tải công cụ ngoài (jadx, apktool).
    - Không mua thật, không đăng nhập tài khoản thật thay người dùng.
@@ -96,35 +97,42 @@ Hai trường hợp sau vẫn chạy tiếp, khai `figma_missing` cho UI/UX. Kh�
 
 ### Bước 5 — Lập kế hoạch
 
-1. Chia epic (module) từ APK (`references/coverage-and-techniques.md` §1). Luôn thêm hai epic chéo: **Quyền hệ điều hành** và **Gián đoạn** (nếu nằm trong phạm vi).
+Đọc `references/istqb-criteria.md` trước.
+1. Chia epic (module) từ APK (`references/coverage-and-techniques.md` §1). Luôn thêm ba epic chéo: **Quyền hệ điều hành**, **Gián đoạn**, **Cài đặt & Nâng cấp** (nếu nằm trong phạm vi).
 2. Trong mỗi epic, liệt kê **màn / chức năng** (`screens[]`) theo hành trình người dùng. Mỗi màn sẽ có đủ 5 lớp.
 3. Chọn dimensions: D1–D13 từ `assets/dimensions.json` → `standard`, cộng thêm D14+ cho chiều riêng của app khi có tín hiệu APK (`optional`).
 4. Tick Coverage Matrix cho từng epic kèm `rationale` có bằng chứng.
-5. Gán mỗi key RC, mỗi điểm chạm paywall và mỗi tiền tố event cho epic tương ứng.
-6. Ghi `<work>/spec/workbook.json` (meta, dimensions, modules không có testcases). Mẫu: `assets/example-spec/`.
-7. Cho người dùng xem danh sách epic → màn + Coverage Matrix + những gì còn thiếu (Figma? RC? thiết bị?) và xin xác nhận **một lần**. Nếu người dùng đã nói "chạy tự động" / "không cần hỏi" thì bỏ qua lần xác nhận này (5 câu ở Bước 0 vẫn phải hỏi), ghi giả định vào báo cáo cuối.
+5. **Phân tích rủi ro** từng epic → `risks[]`. Hỏi/tra bug cũ của dự án để cho điểm khả năng xảy ra.
+6. **Chọn kỹ thuật** cho từng chức năng → `models[]`, sinh item bằng `scripts/istqb_checks.py gen`. Ô nào không trả lời được thành câu hỏi Dev ngay lúc này.
+7. Gán mỗi key RC, mỗi điểm chạm paywall và mỗi tiền tố event cho epic tương ứng.
+8. Ghi `<work>/spec/workbook.json` (`"schema_version": 2`, meta, dimensions, modules không có testcases, `env_requirements`, `data_sets`, `charters`). Mẫu: `assets/example-spec/`.
+9. Cho người dùng xem danh sách epic → màn + Coverage Matrix + các rủi ro Nghiêm trọng/Cao + những gì còn thiếu (Figma? RC? thiết bị?) và xin xác nhận **một lần**. Nếu người dùng đã nói "chạy tự động" / "không cần hỏi" thì bỏ qua lần xác nhận này (5 câu ở Bước 0 vẫn phải hỏi), ghi giả định vào báo cáo cuối.
 
 ### Bước 6 — Sinh test case theo epic
 
 - Mỗi epic một file `<work>/spec/modules/Mxx.json` theo schema trong `references/output-format.md` §3, viết theo `references/writing-rules.md`.
+- **Viết TC để phủ item của model và rủi ro**, rồi điền ID TC vào `tc` của item. Luồng đúng trước, giá trị/thao tác không hợp lệ sau (mỗi cái một TC).
 - Viết **theo từng màn, lần lượt 5 lớp**: UI/UX → Flow → Function → Integration → Edge case. Danh sách việc cần phủ ở mỗi lớp: `references/coverage-and-techniques.md` §4.
 - Câu hỏi Dev và điểm chạm IAP **của epic** ghi luôn vào file epic (`"questions"`, `"iap_touchpoints"`). Loader tự gộp vào workbook.
 - **Song song:** app > 6 epic thì giao mỗi epic (hoặc nhóm 2–3 epic nhỏ) cho một subagent. Brief cho subagent gồm:
-  - Đường dẫn skill, các file `references/writing-rules.md`, `references/output-format.md` §3, `references/coverage-and-techniques.md` §4–6
+  - Đường dẫn skill, các file `references/writing-rules.md`, `references/output-format.md` §3, `references/coverage-and-techniques.md` §4–6, `references/istqb-criteria.md`
   - `apk_facts.md`, `layouts.md` (chỉ các layout của epic), `rc_matrix.md`, `snapshots/index.md`, `figma/mapping.md` và quy tắc `figma_url` hoặc `figma_missing` cho từng TC UI/UX
   - Phạm vi epic: danh sách màn, Activity, key RC, tiền tố event, coverage đã tick
   - Mã epic và dải Q-ID (`Q-Mxx-01…`)
-  - Nguyên tắc 1–4 ở trên, nhấn mạnh quy tắc 5 lớp
+  - `risks[]` và `models[]` của epic đã chốt ở Bước 5
+  - Nguyên tắc 1–5 ở trên, nhấn mạnh quy tắc 5 lớp và oracle
   - Subagent chỉ ghi file epic của nó.
-- Sau đó viết `e2e` (4–8 case mỗi epic, tiếng Anh, `ref` tới TC gốc) vào `workbook.json`.
+- Sau đó viết `e2e` (luồng dùng nhiều nhất + rủi ro Nghiêm trọng/Cao, thường 4–8 case mỗi epic, tiếng Anh, `ref` tới TC gốc) vào `workbook.json`.
 
 ### Bước 7 — Validate + tự soát
 
 ```bash
 python <skill>/scripts/validate_spec.py <work>/spec --apk <work>/apk           # sửa tới khi 0 ERROR
-python <skill>/scripts/validate_spec.py <work>/spec --apk <work>/apk --fix-ids # sắp TC theo màn → lớp, đánh lại ID
+python <skill>/scripts/validate_spec.py <work>/spec --apk <work>/apk --fix-ids # sắp TC theo màn → lớp, đánh lại ID (CHỈ khi bộ TC chưa giao)
+python <skill>/scripts/validate_spec.py <work>/spec --apk <work>/apk --fix-ids --keep-ids # bộ đã giao/đã chạy: giữ ID cũ, chỉ cấp số mới
 ```
 - ERROR hay gặp: UI/UX thiếu đích và lý do, link thiếu `node-id`, màn thiếu lớp (viết TC hoặc khai `layers_na` có lý do), sai thứ tự lớp / màn bị tách đoạn (chạy `--fix-ids`).
+- ERROR của schema 2: rủi ro cao chưa có TC, coverage item thiếu, TC thiếu `risks`/`oracle`, TC quan trọng chỉ có oracle APK, TC đổi môi trường thiếu `postcondition`. Sửa nội dung thật, không khai `na`/`accept`/oracle cho qua.
 - Đọc mọi WARNING. Các cảnh báo sau phải sửa, hoặc có lý do rõ ràng nếu giữ:
   - "coverage ✓ không có TC"
   - "expected mơ hồ"
@@ -134,10 +142,11 @@ python <skill>/scripts/validate_spec.py <work>/spec --apk <work>/apk --fix-ids #
 - Tự soát theo `references/review-checklist.md`, tốt nhất bằng một subagent mới. Tối đa 3 vòng.
 - **Sửa theo kết quả soát:**
   - Sửa thẳng trong `modules/Mxx.json`.
-  - TC mới chỉ cần đúng `screen` + `layer`; `--fix-ids` tự đưa về đúng chỗ (màn → lớp), đánh lại ID liên tục và cập nhật mọi tham chiếu (e2e, IAP, "xem Mxx-nnn").
+  - TC mới chỉ cần đúng `screen` + `layer`; `--fix-ids` tự đưa về đúng chỗ (màn → lớp), đánh lại ID liên tục và cập nhật mọi tham chiếu (e2e, IAP, câu hỏi). Bộ đã giao thì thêm `--keep-ids`.
 
 ### Bước 8 — Build và báo cáo
 
+Trên máy mà `import openpyxl` bị sập (Python 3.15 beta), chạy `scripts/py <script.py> …` thay cho `python`: nó tự chọn Python dùng được.
 ```bash
 python <skill>/scripts/build_workbook.py <work>/spec <work>/<Project>_TestCase_v<versionName>.xlsx --apk <work>/apk
 ```
@@ -146,6 +155,7 @@ Báo cáo ngắn cho người dùng bằng tiếng Việt:
 - Số TC UI/UX có hyperlink trực tiếp / tổng UI/UX và các màn còn thiếu frame kèm lý do
 - Phạm vi (toàn bộ / epic nào), số epic, số màn, số TC, phân bổ theo 5 lớp
 - Số TC TBC, số câu hỏi Dev, số TC `Lệch Figma`, số TC `Nghi lỗi` (kèm 3–5 cái đáng chú ý nhất)
+- Rủi ro theo mức, độ phủ kỹ thuật (item đã phủ/tổng), số TC chỉ có oracle APK, các item `accept` không test
 - Các lớp khai N/A và lý do (nếu có)
 - Những gì **chưa làm được** và vì sao (không có Figma / RC / thiết bị, epic nào bị hạn chế)
 - Bước tiếp theo: gửi sheet "Câu hỏi Dev (TBC)" cho Dev; trả lời xong thì chạy lại Bước 6–8 cho các epic liên quan
@@ -156,19 +166,22 @@ Dùng khi Bước 0 tìm thấy lần chạy trước của dự án.
 
 1. Chạy lại Bước 1–2 vào thư mục mới `qa-<package>-<versionCode mới>/`.
 2. So `apk_facts.json` và `rc_matrix.json` với bản cũ: Activity, string, event, key RC, quyền thêm/bớt/đổi.
-3. Copy spec cũ sang. Với spec cũ chưa có trường Figma, bổ sung liên kết hoặc lý do theo `references/figma-crosscheck.md` trên bản sao. Giữ nguyên ID, title và kết quả cũ.
+3. Khai `impact[]` = phạm vi hồi quy (`references/istqb-criteria.md` §6): thay đổi → epic trực tiếp → epic liên quan → TC chạy lại.
+4. Copy spec cũ sang, sửa `build_info` theo APK mới (validator báo ERROR nếu version lệch APK).
+   - Spec cũ chưa có trường Figma: bổ sung liên kết hoặc lý do theo `references/figma-crosscheck.md` trên bản sao. Giữ nguyên ID, title và kết quả cũ.
    - **Toàn bộ app:** sửa mọi epic bị ảnh hưởng theo kết quả so sánh.
    - **Một vài epic:** chỉ viết lại các epic người dùng chọn (và epic mới nếu có); epic khác giữ nguyên spec cũ.
-   - TC không đổi thì giữ nguyên `id` và nội dung.
-4. Build với `--carry-results <file cũ>.xlsx` để giữ kết quả test của các TC không đổi (khớp Ref ID + Descriptions).
+   - TC không đổi thì giữ nguyên `id` và nội dung. Thêm TC thì để trống `id` rồi chạy `--fix-ids --keep-ids`. Xoá TC thì ghi ID vào `retired_ids` của epic để không cấp lại số đó.
+5. Build với `--carry-results <file cũ>.xlsx` để giữ kết quả của các TC không đổi (khớp Ref ID + Descriptions + Steps + Expected). Kết quả giữ lại là của **build cũ**: TC nằm trong `impact[].tests` phải chạy lại, nói rõ điều này khi báo cáo.
 
 ## Tham chiếu
 
 | File | Đọc khi |
 |---|---|
+| `references/istqb-criteria.md` | Trước khi lập kế hoạch: 9 tiêu chí TC, oracle, rủi ro, model độ phủ, postcondition, hồi quy, charter |
 | `references/output-format.md` | Trước khi viết spec: layout theo file mẫu, schema JSON, lệnh build |
 | `references/writing-rules.md` | Khi viết từng TC: 5 lớp, văn phong, TBC/Q-ID, priority, confidence, evidence |
-| `references/coverage-and-techniques.md` | Khi chia epic/màn, tick coverage, chọn case cho từng lớp; hai epic chéo Quyền / Gián đoạn |
+| `references/coverage-and-techniques.md` | Khi chia epic/màn, tick coverage, chọn case cho từng lớp; ba epic chéo Quyền / Gián đoạn / Cài đặt & Nâng cấp |
 | `references/apk-analysis.md` | Khi đọc apk_facts, grep, decompile, chạy thiết bị |
 | `references/remote-config.md` | Khi biến key RC thành TC; điểm chạm IAP / ads |
 | `references/figma-crosscheck.md` | Khi đối chiếu Figma, ghi lệch |
@@ -176,6 +189,6 @@ Dùng khi Bước 0 tìm thấy lần chạy trước của dự án.
 | `references/review-checklist.md` | Khi tự soát trước khi build |
 | `assets/Mau_viet_TCs.xlsx` | File mẫu gốc của team (layout chuẩn) |
 | `assets/dimensions.json` | D1–D13 chuẩn + chiều riêng tuỳ chọn và tín hiệu kích hoạt |
-| `assets/example-spec/` | Ví dụ spec hoàn chỉnh (workbook.json + modules/M01.json, 2 màn × 5 lớp) |
+| `assets/example-spec/` | Ví dụ spec hoàn chỉnh (schema 2: rủi ro, 3 model, oracle, postcondition; 2 màn × 5 lớp) |
 
 Yêu cầu môi trường: Python 3.9+ với `openpyxl`; Android SDK build-tools (`aapt2`); `adb` + emulator nếu chạy thật.

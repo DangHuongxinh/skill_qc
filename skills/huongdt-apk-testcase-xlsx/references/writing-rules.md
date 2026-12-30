@@ -14,7 +14,7 @@ Layout theo file mẫu `assets/Mau_viet_TCs.xlsx`; văn phong kế thừa bộ F
 
 ## 1. Ngôn ngữ
 
-- **Sheet epic:** tiếng Việt tự nhiên, câu ngắn. Được dùng mẫu câu `Verify …` như file mẫu (`Verify các object trên màn hiển thị đúng Design`).
+- **Sheet epic:** tiếng Việt tự nhiên, câu ngắn. UI/UX đặt title ngắn theo hạng mục và trạng thái (`Onboarding với chữ lớn`), không viết `… hiển thị đúng Design`.
 - **Sheet E2E Regression:** tiếng Anh ngắn gọn (`Open app first time` → `Splash + Onboarding screen appears`).
 - **Giữ nguyên văn, không dịch, không viết lại:**
   - Tên Activity / Fragment / class (`FirstTimeSplashActivity`)
@@ -76,12 +76,22 @@ Câu nêu **điều kiểm tra**, không lặp lại các bước, **không có 
 - Hệ thống: `File PDF có mặt trong thư mục app khai báo, kích thước > 0`
 - Tracking: `Sự kiện NoteScr_PDFBtn_Clicked được bắn` (chỉ khi tên event có thật trong `dex_strings.txt`)
 - Phủ định viết HOA: `KHÔNG tạo file PDF nào`, `KHÔNG hiện lại onboarding`
-- **Cấm** các câu mơ hồ (validator sẽ cảnh báo): `hoạt động bình thường`, `hoạt động đúng`, `hiển thị bình thường`, `như mong đợi`, `ổn định`, `works fine`, `as expected`.
+- **Cấm** các câu mơ hồ (validator sẽ cảnh báo): `hoạt động bình thường`, `hoạt động đúng`, `hiển thị bình thường`, `như mong đợi`, `ổn định`, `đúng Design`, `khớp Figma`, `phù hợp`, `hợp lý`, `works fine`, `as expected`.
+  - Màu, cỡ, khoảng cách: ghi giá trị (`Nền nút #FFB800`, `cao ≥ 48dp`). Chỉ áp dụng khi bốn lớp còn lại nhắc tới giao diện; UI/UX dùng link Figma.
   - Viết lại thành điều nhìn thấy được, ví dụ `Không văng, không màn trắng`, `Danh sách hiển thị đủ 30 item`.
-- Expected lấy theo **APK** (hành vi thật). Nếu Figma khác → vẫn viết theo APK, ghi lệch vào `note`, đặt `confidence = "Lệch Figma"`.
+- Expected lấy theo **APK** (hành vi thật). Riêng UI/UX lấy theo frame Figma qua link. Nếu APK khác Figma → giữ link, ghi lệch vào `note`, đặt `confidence = "Lệch Figma"`.
 
 ### test_data
 Giá trị cụ thể; bỏ trống hoặc `N/A` nếu không cần. File mẫu không có cột Test data, nên script nối vào cuối ô Steps dạng `Dữ liệu test: …` (và lưu ở cột ẩn `Test_data`). Ví dụ: `Airplane mode ON`, `Variant = ob2`, `30 note`, `Tiêu đề 200 ký tự`, `Ghi chú ❤️ của tôi 😄`, `Mã 4 số`.
+
+### postcondition
+Mảng bước đưa máy và dữ liệu về như trước test. Bắt buộc khi TC đổi mạng, quyền, cỡ chữ, ngôn ngữ, giờ, theme hệ thống. Ví dụ: `["Tắt chế độ máy bay"]`, `["Đặt cỡ chữ về mặc định"]`. Script nối vào cuối ô Steps dạng `Khôi phục sau test: …`.
+
+### risks · oracle · technique
+- `risks`: ID rủi ro mà TC giảm, ví dụ `["R-M04-01"]`. Không gắn được rủi ro nào thì xem lại có cần TC này không.
+- `oracle`: căn cứ để nói expected là **đúng**, ví dụ `["Bất biến", "APK"]`.
+- `technique`: chỉ ghi khi TC không nằm trong model nào (`Đoán lỗi`, `Checklist`, `Khám phá`). TC thuộc model thì script tự suy ra.
+- Định nghĩa đầy đủ: `istqb-criteria.md` §2–4.
 
 ### note — Note/ Bug ID
 Bỏ trống mặc định (QA sẽ ghi Bug ID khi Failed). Có thể ghi Q-ID cho UI/UX hoặc các ghi chú sau.
@@ -105,7 +115,7 @@ Không có PO, nên **Dev** (hoặc Designer) là người trả lời.
 
 ## 5. Priority · Automatable · Confidence · Evidence
 
-**priority** (dùng đúng 4 giá trị của QA Braly):
+**priority** (dùng đúng 4 giá trị của QA Braly). Suy từ mức rủi ro TC phủ (`istqb-criteria.md` §3), bảng dưới là mốc tham khảo cho **ảnh hưởng**; khả năng xảy ra kéo mức lên hoặc xuống:
 
 | Mức | Khi nào |
 |---|---|
@@ -138,7 +148,10 @@ Mỗi TC chỉ có một giá trị confidence. Khi nhiều điều kiện cùng
 ## 6. Gộp / tách test case
 
 - **Một TC = một hành vi.** Expected có nhiều dòng là bình thường, nhưng tất cả phải phục vụ cùng một hành vi.
-- Khác giá trị input mà expected **giống nhau** → gộp làm một TC, liệt kê các giá trị ở test_data.
+- Khác giá trị input **hợp lệ** mà expected giống nhau → gộp làm một TC, liệt kê các giá trị ở test_data.
+- Giá trị hoặc thao tác **không hợp lệ** → mỗi cái một TC, kể cả khi expected giống nhau. Gộp lại thì lỗi đầu tiên che các lỗi sau.
+- Hành vi đã có TC ở epic khác → **không** tạo TC giữ chỗ "xem Mxx-nnn". Để lối vào ở lớp `Flow` nếu lối vào khác, còn lại khai `layers_na` với lý do "đã kiểm ở Mxx".
+- Mỗi TC chạy độc lập: precondition viết đủ trạng thái, không viết "sau khi chạy M04-010".
 - Khác input mà expected **khác nhau** → tách TC.
 - Khác **phiên bản OS**:
   - Chỉ tách khi hành vi khác nhau (xem `mobile-os-permissions.md`).

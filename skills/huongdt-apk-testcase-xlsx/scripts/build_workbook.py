@@ -12,7 +12,9 @@ Usage:
 
 Sheet order:
     Build Info · Coverage Matrix test case · <one sheet per epic/module> ·
-    <Project> E2e Regression · Điểm chạm IAP · Câu hỏi Dev (TBC)
+    <Project> E2e Regression · Điểm chạm IAP · Câu hỏi Dev (TBC) ·
+    Rủi ro sản phẩm · Độ phủ kỹ thuật · Phạm vi hồi quy · Môi trường & Dữ liệu · Test Charter
+    (the last five only when the spec has the data)
 
 Epic sheet (template layout, 3 environments):
     rows 2-4 / 6-8 / 10-12   dashboard per environment (cols D..K)
@@ -38,6 +40,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import istqb_checks as iq  # noqa: E402
 from validate_spec import (LAYER_LABELS, LAYERS, QID_RE, as_text, layers_na, load_spec,  # noqa: E402
                            figma_target, norm_layer, screen_order, sheet_title, validate)
 
@@ -47,6 +50,8 @@ if hasattr(sys.stdout, "reconfigure"):
 FONT = "Times New Roman"
 LAST_ROW = 2000                       # counter/dropdown ranges reach this row
 RESULTS = '"Passed,Failed,Pending,N/A"'
+RESTORE = "Khôi phục sau test:"
+NO_FRAME = "Chưa có frame Figma"
 
 THIN = Side(style="thin", color="000000")
 DOT = Side(style="dotted", color="000000")
@@ -75,7 +80,9 @@ FIXED_WIDTHS = [10, 19.1, 26, 38, 40, 42]
 HIDDEN_FIELDS = [("Ref ID", "id", 10), ("Layer", "layer", 12), ("Test_data", "test_data", 24),
                  ("Priority", "priority", 12), ("Automatable", "automatable", 12), ("Locator", "locator", 30),
                  ("RC_Setup", "rc_setup", 30), ("Evidence", "evidence", 40), ("Confidence", "confidence", 14),
-                 ("Dimensions", "dims", 14)]
+                 ("Dimensions", "dims", 14), ("Risks", "risks", 16), ("Oracle", "oracle", 18),
+                 ("Technique", "_technique", 24), ("Coverage_Items", "_items", 28),
+                 ("Postcondition", "postcondition", 30)]
 
 
 def font(size=12, bold=False):
@@ -108,7 +115,7 @@ class Layout:
         self.hidden_start = 9 + 2 * n_envs
 
 
-def steps_text(steps, test_data=None):
+def steps_text(steps, test_data=None, postcondition=None):
     if isinstance(steps, list):
         out = []
         for i, s in enumerate(steps, 1):
@@ -120,6 +127,10 @@ def steps_text(steps, test_data=None):
     td = str(test_data or "").strip()
     if td and td.upper() != "N/A":
         text += f"\nDữ liệu test: {td}"       # template has no Test_data column
+    post = postcondition if isinstance(postcondition, list) else [postcondition]
+    post = "; ".join(str(p).strip() for p in post if str(p or "").strip())
+    if post:
+        text += f"\n{RESTORE} {post}"         # nor a Postcondition column
     return text
 
 
@@ -172,7 +183,7 @@ def write_expected(cell, tc, layer):
         style(cell, fill=F_WHITE, border=B_THIN, align=CENTER_V)
         cell.font = Font(name=FONT, size=12, color="FF1155CC", underline="single")
     else:
-        cell.value = "Chưa có frame Figma"
+        cell.value = NO_FRAME
         style(cell, fill=F_YELLOW, border=B_THIN, align=CENTER_V)
         cell.comment = Comment(str(tc.get("figma_missing") or "Chưa xác minh được liên kết."), "QA")
 
@@ -219,7 +230,7 @@ def build_module_sheet(wb, m, envs, tester, testers, created):
                 display[tc["id"]] = f"TC-{n}"
                 style(ws.cell(r, 1, f'=IF(D{r}="","","TC-"&COUNTA({first_d}:$D{r}))'), border=B_THIN, align=CENTER)
                 vals = [(tc.get("object", ""), CENTER), (tc.get("precondition", ""), WRAP),
-                        (tc.get("title", "").strip(), WRAP), (steps_text(tc.get("steps"), tc.get("test_data")), WRAP)]
+                        (tc.get("title", "").strip(), WRAP), (steps_text(tc.get("steps"), tc.get("test_data"), tc.get("postcondition")), WRAP)]
                 for col, (v, al) in enumerate(vals, 2):
                     style(ws.cell(r, col, v), fill=F_WHITE, border=B_THIN, align=al)
                 write_expected(ws.cell(r, 6), tc, layer)
@@ -287,6 +298,10 @@ def build_info_sheet(wb, spec, stats):
         ("Phân bổ theo lớp", stats["layers"]),
         ("Số TC có TBC", stats["tbc"]),
         ("Số câu hỏi Dev", len(spec.get("questions", []))),
+        ("Rủi ro sản phẩm", stats["risks"]),
+        ("Độ phủ kỹ thuật", stats["coverage"]),
+        ("TC chỉ có oracle là APK", stats["apk_only"]),
+        ("Kết quả giữ lại", stats["carried"]),
         ("Ghi chú", bi.get("notes", "")),
         ("UI/UX có link Figma", stats["figma"]),
     ]
@@ -444,15 +459,120 @@ def build_questions_sheet(wb, spec, refs_by_q, show):
     return ws
 
 
+def table_sheet(wb, title, headers, widths, rows):
+    """Plain reference table. The first header must never be "TC ID": test runners look for that."""
+    if not rows:
+        return None
+    ws = wb.create_sheet(title)
+    for col, (h, w) in enumerate(zip(headers, widths), 1):
+        style(ws.cell(1, col, h), bold=True, fill=F_GREEN_L, border=B_THIN, align=CENTER_V)
+        ws.column_dimensions[get_column_letter(col)].width = w
+    for r, vals in enumerate(rows, 2):
+        for col, v in enumerate(vals, 1):
+            style(ws.cell(r, col, v), border=B_THIN, align=WRAP_TOP)
+    ws.freeze_panes = "A2"
+    return ws
+
+
+def _item_desc(it):
+    if it.get("desc"):
+        return it["desc"]
+    if "value" in it:
+        return f"giá trị {it['value']}" + (" (không hợp lệ)" if it.get("invalid") else "")
+    if "when" in it:
+        return ", ".join(f"{k}={v}" for k, v in it["when"].items()) + (f" → {it['then']}" if it.get("then") else "")
+    if "event" in it:
+        return f"{it.get('from')} —{it['event']}→ {it.get('to') or 'KHÔNG hợp lệ, giữ nguyên trạng thái'}"
+    if "op" in it:
+        return f"{it.get('entity')}: {it['op']}"
+    if "points" in it:
+        return ", ".join(f"{k}:{v}" for k, v in it["points"].items())
+    if "values" in it:
+        return ", ".join(f"{k}={v}" for k, v in it["values"].items())
+    return it.get("kind") or it.get("mr") or ""
+
+
+def build_istqb_sheets(wb, spec, show):
+    mods = [m for m in spec["modules"] if not m.get("planned_only")]
+    refs = lambda ids: ", ".join(show(x) for x in ids or [])                       # noqa: E731
+    rows = []
+    for m in mods:
+        for r in m.get("risks", []) or []:
+            tcs = [tc["id"] for tc in m.get("testcases", []) if r["id"] in (tc.get("risks") or [])]
+            rows.append([r["id"], f"{m['code']} {m.get('name', '')}", r.get("risk", ""), r.get("quality", ""),
+                         r.get("likelihood"), r.get("impact"), iq.risk_level(r), r.get("rationale", ""),
+                         refs(tcs) or ("Chấp nhận: " + r["accept"] if r.get("accept") else "CHƯA PHỦ")])
+    rows.sort(key=lambda x: iq.PRIORITIES.index(x[6]) if x[6] in iq.PRIORITIES else 9)
+    table_sheet(wb, "Rủi ro sản phẩm", ["Risk ID", "Epic", "Rủi ro", "Đặc tính chất lượng (ISO 25010)",
+                "Khả năng (1–3)", "Ảnh hưởng (1–3)", "Mức", "Vì sao", "TC phủ"], [12, 26, 48, 24, 11, 11, 15, 44, 40], rows)
+
+    rows = []
+    for m in mods:
+        for x in m.get("models", []) or []:
+            done, total, miss = iq.coverage(x)
+            head = [x["id"], x.get("screen", ""), iq.MODEL_TYPES.get(x["type"], x["type"]), x.get("criterion", ""),
+                    f"{done}/{total}"]
+            body = [(iq.item_id(it, i), _item_desc(it), it) for i, it in enumerate(x.get("items", []), 1)]
+            body += [("→".join(s.get("path", [])), s.get("desc", "chuỗi chuyển trạng thái"), s)
+                     for s in x.get("sequences", []) or []]
+            for iid, desc, it in body:
+                state = ("Đã có TC" if it.get("tc") else f"Không khả thi: {it['na']}" if it.get("na")
+                         else f"Chấp nhận không test: {it['accept']}" if it.get("accept") else "CHƯA PHỦ")
+                rows.append(head + [iid, desc, refs(it.get("tc")), state])
+            rows += [head + ["—", d, "", "CHƯA PHỦ"] for d in miss]
+    table_sheet(wb, "Độ phủ kỹ thuật", ["Model ID", "Màn / chức năng", "Kỹ thuật", "Tiêu chí phủ", "Đã phủ",
+                "Coverage item", "Mô tả", "TC", "Trạng thái"], [14, 28, 24, 18, 10, 14, 54, 30, 34], rows)
+
+    table_sheet(wb, "Phạm vi hồi quy", ["Thay đổi", "Bằng chứng (diff)", "Epic bị ảnh hưởng trực tiếp",
+                "Epic liên quan", "Cách chọn", "TC cần chạy lại"], [44, 40, 24, 24, 34, 50],
+                [[c.get("change", ""), c.get("evidence", ""), ", ".join(c.get("direct", [])), ", ".join(c.get("related", [])),
+                  c.get("selection", ""), refs(c.get("tests"))] for c in spec.get("impact", [])])
+    rows = [["Môi trường", e.get("id", ""), e.get("description", ""), e.get("fidelity", ""), e.get("owner", ""),
+             e.get("notes", "")] for e in spec.get("env_requirements", [])]
+    rows += [["Dữ liệu", d.get("id", ""), d.get("description", ""), d.get("create", ""), d.get("privacy", ""),
+              d.get("notes", "")] for d in spec.get("data_sets", [])]
+    table_sheet(wb, "Môi trường & Dữ liệu", ["Loại", "Mã", "Mô tả", "Độ giống thật / Cách tạo",
+                "Người chuẩn bị / Dữ liệu nhạy cảm", "Ghi chú"], [12, 14, 50, 44, 34, 34], rows)
+    table_sheet(wb, "Test Charter", ["Charter ID", "Sứ mệnh (Explore … With … To discover …)", "Rủi ro", "Thời lượng",
+                "Trong phạm vi", "Ngoài phạm vi", "Điều kiện bắt đầu", "Gợi ý"], [14, 60, 18, 12, 36, 30, 36, 44],
+                [[c.get("id", ""), f"Explore {c.get('explore', '')}\nWith {c.get('with', '')}\nTo discover {c.get('discover', '')}",
+                  ", ".join(c.get("risks", [])), c.get("duration", ""), as_text(c.get("scope")), as_text(c.get("out_of_scope")),
+                  as_text(c.get("entry")), as_text(c.get("ideas"))] for c in spec.get("charters", [])])
+
+
 # --------------------------------------------------------------------------
 # carry results from a previous build (same Ref ID + same description)
 # --------------------------------------------------------------------------
 _OLD_TAG = re.compile(r"^\[[A-Z]+\]\s*")
 
 
+def _plain(v, ui=False):
+    """Cell text without the restore line and whitespace noise. ui: also without "Observe:" lines."""
+    lines = [x for x in str(v or "").splitlines() if not x.startswith(RESTORE)]
+    if ui:
+        lines = [x for x in (re.sub(r"^\d+\)\s*", "", x) for x in lines) if not x.startswith("Observe")]
+    return re.sub(r"\s+", " ", " ".join(lines)).strip()
+
+
+def _changed(ows, orow, ohead, ws, r, nhead):
+    """True when the executed TC differs from the new one, so its old result is no longer valid."""
+    ui = ws.cell(r, nhead["Layer"]).value == "UI/UX"
+    if "Steps" in ohead and _plain(ows.cell(orow, ohead["Steps"]).value, ui) != _plain(ws.cell(r, nhead["Steps"]).value, ui):
+        return True
+    if "Expected Result (*)" not in ohead:
+        return False
+    old, new = ows.cell(orow, ohead["Expected Result (*)"]), ws.cell(r, nhead["Expected Result (*)"])
+    if not ui:
+        return _plain(old.value) != _plain(new.value)
+    if not old.hyperlink and old.value != NO_FRAME:
+        return False              # older workbook described the UI in words: moving to a link is a format change
+    target = lambda c: figma_target(c.hyperlink.target) if c.hyperlink else None      # noqa: E731
+    return target(old) != target(new)
+
+
 def carry_results(prev_path, wb, module_sheets):
     old = openpyxl.load_workbook(prev_path)
-    carried = 0
+    carried = dropped = 0
     for code, (ws, L, _) in module_sheets.items():
         if ws.title not in old.sheetnames:
             continue
@@ -476,6 +596,10 @@ def carry_results(prev_path, wb, module_sheets):
             orow = orows.get(str(tid).strip()) if tid else None
             if not orow:
                 continue
+            # a result is only valid for the TC that was executed: same steps and same expected result
+            if _changed(ows, orow, ohead, ws, r, nhead):
+                dropped += 1
+                continue
             odesc = _OLD_TAG.sub("", str(ows.cell(orow, desc_col).value or "").strip())
             if odesc != str(ws.cell(r, 4).value or "").strip():
                 continue
@@ -492,7 +616,7 @@ def carry_results(prev_path, wb, module_sheets):
                 ws.cell(r, nhead[h]).value = v
                 copied = True
             carried += copied
-    return carried
+    return carried, dropped
 
 
 # --------------------------------------------------------------------------
@@ -537,7 +661,23 @@ def main():
 
     ui = per_layer["UI/UX"]
     figma_stats = f"{linked}/{ui} TC có link • {ui - linked} TC chưa có frame"
-    build_info_sheet(wb, spec, {"total": total, "tbc": tbc, "figma": figma_stats,
+    live = [m for m in spec["modules"] if not m.get("planned_only")]
+    idx = iq.tc_index(live)
+    apk_only = 0
+    for m in live:
+        for tc in m.get("testcases", []):
+            tc["_technique"] = idx.get(tc["id"], {}).get("tech", [])
+            tc["_items"] = idx.get(tc["id"], {}).get("items", [])
+            apk_only += tc.get("oracle") == ["APK"]
+    levels = [iq.risk_level(r) for m in live for r in m.get("risks", []) or []]
+    cov = [iq.coverage(x)[:2] for m in live for x in m.get("models", []) or []]
+    done, items = sum(c[0] for c in cov), sum(c[1] for c in cov)
+    info_ws = build_info_sheet(wb, spec, {"total": total, "tbc": tbc, "figma": figma_stats,
+                                "risks": " · ".join(f"{p}: {levels.count(p)}" for p in iq.PRIORITIES) if levels else "Chưa phân tích",
+                                "coverage": f"{done}/{items} coverage item ({done * 100 // items}%) trên {len(cov)} model"
+                                            if items else "Chưa đo",
+                                "apk_only": apk_only if any(tc.get("oracle") for m in live for tc in m.get("testcases", []))
+                                            else "Chưa khai oracle", "carried": "",
                                 "layers": " · ".join(f"{LAYER_LABELS[k]}: {v}" for k, v in per_layer.items())})
     testers = spec.get("testers") or ([spec["tester"]] if spec.get("tester") else [])
     module_sheets, display = {}, {}
@@ -556,11 +696,21 @@ def main():
     build_e2e_sheet(wb, spec, show)
     build_iap_sheet(wb, spec, show)
     build_questions_sheet(wb, spec, refs_by_q, show)
+    build_istqb_sheets(wb, spec, show)
 
     if args.carry_results:
-        n = carry_results(args.carry_results, wb, module_sheets)
-        print(f"carry-results: giữ kết quả cho {n} TC không đổi")
+        n, dropped = carry_results(args.carry_results, wb, module_sheets)
+        msg = (f"{n} TC giữ kết quả từ {os.path.basename(args.carry_results)} (CHƯA chạy lại trên build này); "
+               f"{dropped} TC đổi Steps/Expected nên bỏ kết quả cũ")
+        for r in range(1, info_ws.max_row + 1):
+            if info_ws.cell(r, 1).value == "Kết quả giữ lại":
+                info_ws.cell(r, 2).value = msg
+        print("carry-results:", msg)
 
+    ver = str(spec.get("build_info", {}).get("version_name") or "")
+    named = re.search(r"_v(\d+(?:\.\d+)+)", os.path.basename(args.output_xlsx))
+    if ver and named and named.group(1) != ver:
+        sys.exit(f"Tên file ghi v{named.group(1)} nhưng build_info là {ver} — sửa cho khớp để không test nhầm bản.")
     wb.save(args.output_xlsx)
     print(f"OK: {args.output_xlsx}")
     print(f"    sheets={wb.sheetnames}")
