@@ -41,6 +41,9 @@ Chạy **sau** khi `validate_spec.py` đã hết ERROR. Validator chỉ bắt l�
 - TC không đạt một trong 9 tiêu chí (Đúng đắn, Khả thi, Cần thiết, Dễ hiểu, Truy vết, Nhất quán, Chính xác, Đầy đủ, Ngắn gọn) → **Trung bình**
 - Thiếu `postcondition` khi TC đổi môi trường → **Trung bình**
 
+- Mục mobile gắn vào TC không thật sự tạo ra tình huống đó (TC mất mạng gắn NET-1), hoặc `na`/`accept` cho qua dù app có tính năng → **Cao**
+- `device_portfolio` có tỉ lệ người dùng không rõ nguồn → **Cao**; thiếu máy RAM thấp, màn lớn/gập mà không nêu → **Trung bình**
+
 **6. Định dạng**
 - UI/UX có URL frame thật cho từng trạng thái, mở được từ ô F. Không dùng link trang chung, mô tả UI hoặc URL thuần trong ô. Thiếu đích phải có lý do. Soát Ref ID và Q-ID sau khi build, kể cả khi chuyển kết quả cũ.
 - ID trùng hoặc cấp lại số của TC đã xoá (bộ đã giao được phép nhảy số), tên màn không rõ loại (màn / dialog / chức năng), trộn ngôn ngữ trong ô, E2E không phải tiếng Anh → **Thấp**

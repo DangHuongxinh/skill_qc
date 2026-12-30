@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "project": "FlyNote",
   "tester": "HuongDT",
   "testers": [
@@ -213,5 +213,128 @@
         "Mở app từ thông báo khi chưa xong onboarding"
       ]
     }
-  ]
+  ],
+  "mobile": {
+    "PWR-1": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "PWR-2": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "PWR-3": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "PWR-4": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "NET-1": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "NET-2": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "A11Y-1": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "PERF-1": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "PERF-2": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "PERF-3": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "PERF-4": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "HW-1": {
+      "na": "Onboarding không ghi âm, không phát tiếng"
+    },
+    "HW-2": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "HW-3": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "HW-4": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "SEC-1": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "SEC-2": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "SEC-3": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "SEC-4": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "SEC-5": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "DSP-1": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "DSP-2": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "DSP-3": {
+      "charter": [
+        "CH-01"
+      ]
+    },
+    "INP-1": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "INP-2": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "OS-1": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "OS-2": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "OS-3": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "OS-4": {
+      "charter": [
+        "CH-01"
+      ]
+    },
+    "OS-5": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "L10N-1": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "INS-1": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "INS-2": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "REL-1": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    },
+    "REL-2": {
+      "accept": "Ví dụ rút gọn: chỉ có epic Onboarding, bộ thật phải có TC"
+    }
+  },
+  "device_portfolio": {
+    "basis": "Chưa có số liệu người dùng, dùng máy đang có (ví dụ)",
+    "devices": [
+      {
+        "model": "Emulator Medium Phone",
+        "os": "16",
+        "screen": "6,4 inch, 1080×2400",
+        "ram": "2 GB",
+        "why": "Android mới nhất app hỗ trợ"
+      }
+    ]
+  }
 }

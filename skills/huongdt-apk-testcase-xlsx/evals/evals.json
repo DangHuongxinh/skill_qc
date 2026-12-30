@@ -29,7 +29,7 @@
         "Mọi 'TBC' đi kèm một Q-ID có trong sheet Câu hỏi Dev",
         "Có TC cho POST_NOTIFICATIONS tách Android 13+ và ≤ 12",
         "Không TC nào có Expected chứa 'hoạt động bình thường' / 'như mong đợi'",
-        "workbook.json có schema_version 2; mỗi epic đã sinh có risks[] và models[]",
+        "workbook.json có schema_version 3; mỗi epic đã sinh có risks[] và models[]",
         "Mọi TC có risks và oracle; không TC Nghiêm trọng/Cao nào chỉ có oracle APK (trừ khi TBC)"
       ]
     },
@@ -45,7 +45,10 @@
         "Không có TC nào confidence 'Verified' (vì không có Figma)",
         "Có epic 'Quyền hệ điều hành' và 'Gián đoạn', cả hai cũng theo 5 lớp",
         "Báo cáo cuối có phân bổ TC theo 5 lớp",
-        "Có epic 'Cài đặt & Nâng cấp', có TC cập nhật từ bản đang phát hành và so dữ liệu trước/sau"
+        "Có epic 'Cài đặt & Nâng cấp', có TC cập nhật từ bản đang phát hành và so dữ liệu trước/sau",
+        "Mọi mục trong assets/mobile-checklist.json có TC, charter, na hoặc accept có lý do",
+        "device_portfolio không ghi tỉ lệ người dùng khi không có số liệu",
+        "Có TC đổi Wi-Fi sang 4G giữa lúc đồng bộ và TC dùng TalkBack"
       ]
     },
     {

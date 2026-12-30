@@ -81,7 +81,7 @@ Thứ tự epic nên đi theo hành trình người dùng: Onboarding → Home �
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "project": "FlyNote",
   "tester": "HuongDT",
   "testers": ["HuongDT", "MoVH"],
@@ -104,6 +104,8 @@ Thứ tự epic nên đi theo hành trình người dùng: Onboarding → Home �
   "env_requirements": [{"id": "ENV-01", "description": "…", "fidelity": "…", "owner": "…", "notes": ""}],
   "data_sets": [{"id": "DS-01", "description": "…", "create": "…", "privacy": "Dữ liệu giả", "notes": ""}],
   "charters": [], "impact": [],
+  "mobile": {"HW-4": {"charter": ["CH-01"]}, "HW-1": {"na": "App không ghi âm, không phát tiếng"}},
+  "device_portfolio": {"basis": "Play Console, 30 ngày", "devices": [{"model": "…", "os": "16", "screen": "…", "ram": "…", "share": "…", "why": "…"}]},
   "e2e": {"sheet": "FlyNote E2e Regression", "groups": [
     {"title": "Onboarding / First Run", "cases": [
       {"module": "Onboarding", "step": "Open app first time", "expected": "Splash + Onboarding appears, no crash",
@@ -162,6 +164,7 @@ Thứ tự epic nên đi theo hành trình người dùng: Onboarding → Home �
 | `risks` | ✓ | `["R-Mxx-nn"]`, khai trong `risks[]` của epic |
 | `oracle` | ✓ | Một hoặc nhiều: `Spec` · `Figma` · `Chuẩn nền tảng` · `Bất biến` · `Bản trước` · `Metamorphic` · `APK` |
 | `technique` | khi không thuộc model nào | `["Đoán lỗi"]` · `["Checklist"]` · `["Khám phá"]` |
+| `mobile` | khi TC phủ mục mobile | Mã trong `assets/mobile-checklist.json`, ví dụ `["NET-1"]`. Xem `mobile-testing.md` §1 |
 | `postcondition` | khi đổi môi trường | Mảng bước khôi phục |
 | `dims` | ✓ | Các chiều Coverage mà TC phục vụ, ví dụ `["D1","D4"]` |
 

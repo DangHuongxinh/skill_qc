@@ -315,6 +315,9 @@
       ],
       "postcondition": [
         "Tắt chế độ máy bay"
+      ],
+      "mobile": [
+        "NET-3"
       ]
     },
     {
@@ -440,6 +443,9 @@
       ],
       "postcondition": [
         "Đặt cỡ chữ hệ thống về mặc định"
+      ],
+      "mobile": [
+        "A11Y-2"
       ]
     },
     {
