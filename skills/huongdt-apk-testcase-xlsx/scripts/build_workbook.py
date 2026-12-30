@@ -41,6 +41,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import istqb_checks as iq  # noqa: E402
+import mobile_checks as mob  # noqa: E402
 from validate_spec import (LAYER_LABELS, LAYERS, QID_RE, as_text, layers_na, load_spec,  # noqa: E402
                            figma_target, norm_layer, screen_order, sheet_title, validate)
 
@@ -301,6 +302,7 @@ def build_info_sheet(wb, spec, stats):
         ("Rủi ro sản phẩm", stats["risks"]),
         ("Độ phủ kỹ thuật", stats["coverage"]),
         ("TC chỉ có oracle là APK", stats["apk_only"]),
+        ("Danh sách mobile", stats["mobile"]),
         ("Kết quả giữ lại", stats["carried"]),
         ("Ghi chú", bi.get("notes", "")),
         ("UI/UX có link Figma", stats["figma"]),
@@ -540,6 +542,32 @@ def build_istqb_sheets(wb, spec, show):
                   as_text(c.get("entry")), as_text(c.get("ideas"))] for c in spec.get("charters", [])])
 
 
+MOBILE_STATE = {"tc": "Đã có TC", "charter": "Test khám phá", "accept": "Chấp nhận không test", "na": "Không áp dụng",
+                "": "CHƯA TRẢ LỜI"}
+
+
+def mobile_stats(spec):
+    states = [r[2] for r in mob.rows(spec)]
+    if not any(states):
+        return "Chưa trả lời"
+    return " · ".join(f"{label}: {states.count(k)}" for k, label in MOBILE_STATE.items() if states.count(k))
+
+
+def build_mobile_sheets(wb, spec, show):
+    data = mob.rows(spec)
+    if any(state for _, _, state, _ in data):
+        table_sheet(wb, "Danh sách mobile", ["Mục", "Nhóm", "Nội dung cần kiểm", "Gợi ý", "Trạng thái", "TC / Charter / Lý do"],
+                    [10, 16, 44, 56, 22, 60],
+                    [[it["id"], it["group"], it["name"], it["detail"], MOBILE_STATE[state],
+                      ", ".join(show(x) for x in tcs) if tcs else ", ".join(why) if isinstance(why, list) else why]
+                     for it, tcs, state, why in data])
+    dp = spec.get("device_portfolio") or {}
+    table_sheet(wb, "Máy test", ["Máy", "Android", "Màn hình", "RAM", "Tỉ lệ người dùng", "Vì sao chọn", "Căn cứ chọn máy"],
+                [26, 12, 26, 10, 18, 50, 50],
+                [[d.get("model", ""), d.get("os", ""), d.get("screen", ""), d.get("ram", ""), d.get("share", "Chưa có số liệu"),
+                  d.get("why", ""), dp.get("basis", "")] for d in dp.get("devices", [])])
+
+
 # --------------------------------------------------------------------------
 # carry results from a previous build (same Ref ID + same description)
 # --------------------------------------------------------------------------
@@ -677,7 +705,7 @@ def main():
                                 "coverage": f"{done}/{items} coverage item ({done * 100 // items}%) trên {len(cov)} model"
                                             if items else "Chưa đo",
                                 "apk_only": apk_only if any(tc.get("oracle") for m in live for tc in m.get("testcases", []))
-                                            else "Chưa khai oracle", "carried": "",
+                                            else "Chưa khai oracle", "mobile": mobile_stats(spec), "carried": "",
                                 "layers": " · ".join(f"{LAYER_LABELS[k]}: {v}" for k, v in per_layer.items())})
     testers = spec.get("testers") or ([spec["tester"]] if spec.get("tester") else [])
     module_sheets, display = {}, {}
@@ -697,6 +725,7 @@ def main():
     build_iap_sheet(wb, spec, show)
     build_questions_sheet(wb, spec, refs_by_q, show)
     build_istqb_sheets(wb, spec, show)
+    build_mobile_sheets(wb, spec, show)
 
     if args.carry_results:
         n, dropped = carry_results(args.carry_results, wb, module_sheets)

@@ -1,0 +1,368 @@
+{
+ "_comment": "Danh sách bắt buộc trả lời cho app Android. Nguồn gợi ý: ISTQB CT-MAT 2019 (số mục ở 'ref'), cập nhật theo Android hiện nay. CTFL v4.0.1 / CTAL-TA v4.0 thắng khi mâu thuẫn. 'signals': có trong APK thì khó mà N/A. 'match': từ khoá TC phải nhắc tới, dùng để cảnh báo gắn nhầm.",
+ "items": [
+  {
+   "id": "PWR-1",
+   "group": "Pin",
+   "name": "Pin yếu, chế độ tiết kiệm pin",
+   "ref": "2.1.9",
+   "signals": [],
+   "match": "pin yếu|tiết kiệm pin|low_power|battery set level|mức pin",
+   "detail": "Luồng chính và việc chạy nền ở pin ≤ 15% có bật tiết kiệm pin"
+  },
+  {
+   "id": "PWR-2",
+   "group": "Pin",
+   "name": "Cạn pin / tắt nguồn khi đang lưu dữ liệu",
+   "ref": "2.1.9",
+   "signals": [],
+   "match": "cạn pin|hết pin|sập nguồn|tắt nguồn|tắt đột ngột",
+   "detail": "Mở lại máy: dữ liệu đã lưu còn đủ, bản nháp có số phận rõ"
+  },
+  {
+   "id": "PWR-3",
+   "group": "Pin",
+   "name": "Mức hao pin khi dùng và khi chạy nền",
+   "ref": "2.1.9",
+   "signals": [],
+   "match": "batterystats|hao pin|tiêu thụ pin",
+   "detail": "So với bản trước trên cùng máy, cùng thời lượng. Thường làm bằng charter"
+  },
+  {
+   "id": "PWR-4",
+   "group": "Pin",
+   "name": "Máy ngủ sâu (Doze), tối ưu pin",
+   "ref": "2.2.1, 2.2.5",
+   "signals": [
+    "SCHEDULE_EXACT_ALARM",
+    "USE_EXACT_ALARM",
+    "WorkManager",
+    "Cloud Messaging",
+    "FOREGROUND_SERVICE"
+   ],
+   "match": "doze|deviceidle|tối ưu pin",
+   "detail": "Nhắc nhở, đồng bộ nền, push khi máy ở Doze"
+  },
+  {
+   "id": "NET-1",
+   "group": "Mạng",
+   "name": "Đổi Wi-Fi ↔ dữ liệu di động khi đang dùng",
+   "ref": "2.3",
+   "signals": [
+    "android.permission.INTERNET"
+   ],
+   "match": "(wi-?fi)[\\s\\S]{0,120}(4g|5g|di động|svc data)|(4g|5g|di động|svc data)[\\s\\S]{0,120}wi-?fi",
+   "detail": "Đổi giữa lúc đang gửi/nhận: không mất, không nhân đôi dữ liệu"
+  },
+  {
+   "id": "NET-2",
+   "group": "Mạng",
+   "name": "Mạng chậm, chập chờn, quá thời gian chờ",
+   "ref": "2.3",
+   "signals": [
+    "android.permission.INTERNET"
+   ],
+   "match": "mạng (rất |quá )?(yếu|chậm)|chập chờn|thời gian chờ|timeout|2g\\b|3g\\b|không kịp",
+   "detail": "Có mạng nhưng rất chậm khác với mất mạng"
+  },
+  {
+   "id": "NET-3",
+   "group": "Mạng",
+   "name": "Mất mạng: báo rõ giới hạn và lý do",
+   "ref": "2.3",
+   "signals": [
+    "android.permission.INTERNET"
+   ],
+   "match": "máy bay|airplane|mất mạng|không có mạng|ngắt mạng|offline",
+   "detail": "Thông báo nêu được việc gì không làm được và vì sao"
+  },
+  {
+   "id": "A11Y-1",
+   "group": "Trợ năng",
+   "name": "Dùng app bằng TalkBack",
+   "ref": "3.1.8",
+   "signals": [],
+   "match": "talk ?back|trình đọc màn hình",
+   "detail": "Nút icon có tên, thứ tự đọc hợp lý, làm xong được luồng chính"
+  },
+  {
+   "id": "A11Y-2",
+   "group": "Trợ năng",
+   "name": "Cỡ chữ và cỡ hiển thị hệ thống lớn nhất",
+   "ref": "3.1.8",
+   "signals": [],
+   "match": "cỡ chữ|cỡ hiển thị|chữ lớn|font_scale",
+   "detail": "Ở màn chính của mỗi epic"
+  },
+  {
+   "id": "PERF-1",
+   "group": "Hiệu năng",
+   "name": "Thời gian mở app nguội",
+   "ref": "3.1.4",
+   "signals": [],
+   "match": "am start|totaltime|mở (app )?nguội|cold start|thời gian mở app",
+   "detail": "Đo 5 lần, lấy trung vị, so bản đang phát hành"
+  },
+  {
+   "id": "PERF-2",
+   "group": "Hiệu năng",
+   "name": "Thời gian luồng quan trọng với dữ liệu lớn",
+   "ref": "3.1.4, 3.1.6",
+   "signals": [],
+   "match": "đo thời gian|bấm giờ|trong (vòng )?\\d+ ?giây|gfxinfo|screenrecord",
+   "detail": "Ví dụ mở danh sách 500 mục, mở nội dung dài"
+  },
+  {
+   "id": "PERF-3",
+   "group": "Quá tải",
+   "name": "Thiếu RAM / CPU cao / bộ nhớ máy đầy",
+   "ref": "3.1.2",
+   "signals": [],
+   "match": "thiếu ram|send-trim|cpu|bộ nhớ (máy )?(gần )?đầy|dung lượng (máy )?(gần )?(đầy|hết)|hết dung lượng",
+   "detail": "Tối thiểu một tình huống lúc đang ghi dữ liệu"
+  },
+  {
+   "id": "PERF-4",
+   "group": "Quá tải",
+   "name": "Thao tác ngẫu nhiên số lượng lớn (Monkey)",
+   "ref": "3.1.2",
+   "signals": [],
+   "match": "monkey",
+   "detail": "Chỉ chạy trên máy/tài khoản test vì Monkey bấm bất kỳ đâu"
+  },
+  {
+   "id": "HW-1",
+   "group": "Phần cứng",
+   "name": "Tai nghe dây, loa/tai nghe Bluetooth",
+   "ref": "2.1.1, 2.1.4",
+   "signals": [
+    "RECORD_AUDIO",
+    "Media3",
+    "ExoPlayer"
+   ],
+   "match": "tai nghe|bluetooth|loa ngoài",
+   "detail": "Cắm/rút, kết nối/ngắt khi đang ghi hoặc phát"
+  },
+  {
+   "id": "HW-2",
+   "group": "Phần cứng",
+   "name": "Không làm phiền, tắt tiếng",
+   "ref": "2.1.7, 2.2.3",
+   "signals": [
+    "POST_NOTIFICATIONS",
+    "Media3",
+    "ExoPlayer"
+   ],
+   "match": "không làm phiền|do not disturb|\\bdnd\\b|tắt tiếng|chế độ (im lặng|rung)|âm lượng",
+   "detail": "Thông báo dồn khi tắt Không làm phiền; app không phát tiếng khi máy im lặng"
+  },
+  {
+   "id": "HW-3",
+   "group": "Phần cứng",
+   "name": "Máy thiếu hoặc đang bận phần cứng app cần",
+   "ref": "2.1.1, 2.1.5",
+   "signals": [
+    "RECORD_AUDIO",
+    "permission.CAMERA",
+    "USE_BIOMETRIC"
+   ],
+   "match": "(không có|thiếu|chưa có|bận|chưa đăng ký)[\\s\\S]{0,40}(camera|micro|vân tay|cảm biến|sinh trắc)|(camera|micro)[\\s\\S]{0,40}(bận|đang dùng|bị chiếm)",
+   "detail": "Micro/camera bị app khác chiếm; máy không có vân tay"
+  },
+  {
+   "id": "HW-4",
+   "group": "Phần cứng",
+   "name": "Máy nóng khi dùng lâu",
+   "ref": "2.1.3",
+   "signals": [],
+   "match": "nóng máy|máy nóng|nhiệt độ",
+   "detail": "Hay làm bằng charter khi app ghi âm, phát video, xử lý nặng"
+  },
+  {
+   "id": "SEC-1",
+   "group": "Bảo mật",
+   "name": "Dữ liệu truyền đi được mã hoá",
+   "ref": "3.1.3",
+   "signals": [
+    "android.permission.INTERNET"
+   ],
+   "match": "mã ho[áa][\\s\\S]{0,60}(truyền|đường|gửi)|cleartext|http://|proxy|không mã ho[áa]",
+   "detail": "usesCleartextTraffic=true chỉ là cho phép, chưa phải lỗi: xem request thật rồi mới kết luận"
+  },
+  {
+   "id": "SEC-2",
+   "group": "Bảo mật",
+   "name": "Dữ liệu nhạy cảm lưu trên máy, trong backup, trong log",
+   "ref": "3.1.3",
+   "signals": [],
+   "match": "run-as|logcat[\\s\\S]{0,80}(nội dung|mã|pin|mật khẩu|token)|adb backup|allowbackup|auto backup|lưu dạng chữ thường",
+   "detail": "Nội dung khoá, mã PIN, token không lộ ở log hay file dùng chung"
+  },
+  {
+   "id": "SEC-3",
+   "group": "Bảo mật",
+   "name": "File tạm được xoá sau khi dùng và sau khi văng",
+   "ref": "3.1.3",
+   "signals": [],
+   "match": "file tạm|tệp tạm|bộ nhớ đệm|cache",
+   "detail": "PDF, ảnh, audio tạm khi xuất hoặc chia sẻ"
+  },
+  {
+   "id": "SEC-4",
+   "group": "Bảo mật",
+   "name": "Nhập chuỗi giống mã lệnh, chuỗi quá dài",
+   "ref": "3.1.3",
+   "signals": [],
+   "match": "<script|or 1=1|drop table|ký tự đặc biệt|%s|<b>|html",
+   "detail": "Lưu và hiển thị nguyên văn, không văng, tìm kiếm vẫn đúng"
+  },
+  {
+   "id": "SEC-5",
+   "group": "Bảo mật",
+   "name": "Nội dung riêng tư ở màn Ứng dụng gần đây",
+   "ref": "3.1.3",
+   "signals": [],
+   "match": "recent|ứng dụng gần đây|đa nhiệm|flag_secure",
+   "detail": "Ảnh thu nhỏ không lộ nội dung đã khoá"
+  },
+  {
+   "id": "DSP-1",
+   "group": "Màn hình",
+   "name": "Màn nhỏ, màn lớn, tỉ lệ và mật độ khác nhau",
+   "ref": "2.1.2",
+   "signals": [],
+   "match": "màn (hình )?(nhỏ|lớn|dài)|tablet|máy tính bảng|wm size|wm density|dpi",
+   "detail": "Chọn cỡ từ danh sách máy test, không chọn bừa"
+  },
+  {
+   "id": "DSP-2",
+   "group": "Màn hình",
+   "name": "Màn hình gập, gập/mở khi đang dùng",
+   "ref": "Android (sau 2019)",
+   "signals": [],
+   "match": "màn (hình )?gập|gập máy|mở gập|máy gập|\\bfold\\d?\\b|device_state",
+   "detail": "Gập/mở giữa lúc nhập: giữ nội dung và vị trí"
+  },
+  {
+   "id": "DSP-3",
+   "group": "Màn hình",
+   "name": "Xoay nhiều lần liên tiếp khi đang có dữ liệu",
+   "ref": "2.1.6",
+   "signals": [],
+   "match": "xoay[\\s\\S]{0,60}\\d+ (lần|lượt)|xoay liên tục|\\d+ (lần|lượt)[\\s\\S]{0,30}xoay",
+   "detail": "App khoá dọc vẫn phải kiểm trên màn lớn Android 16 (hệ thống có thể bỏ khoá)"
+  },
+  {
+   "id": "INP-1",
+   "group": "Nhập liệu",
+   "name": "Bàn phím khác và bàn phím rời",
+   "ref": "2.1.5",
+   "signals": [],
+   "match": "gboard|samsung keyboard|laban|bàn phím (khác|rời|vật lý|bluetooth|của hãng)|đổi bàn phím|ime set",
+   "detail": "Tối thiểu bàn phím của hãng và Gboard"
+  },
+  {
+   "id": "INP-2",
+   "group": "Nhập liệu",
+   "name": "Cử chỉ: vuốt, giữ, kéo thả, nhiều ngón",
+   "ref": "2.1.5",
+   "signals": [],
+   "match": "vuốt|nhấn giữ|giữ lâu|kéo thả|kéo |hai ngón|2 ngón|chụm|pinch|long.?press",
+   "detail": "Màn phải bỏ qua cử chỉ không hỗ trợ"
+  },
+  {
+   "id": "OS-1",
+   "group": "Hệ điều hành",
+   "name": "Múi giờ, định dạng giờ 12/24, ngày theo vùng",
+   "ref": "2.2.3, 3.1.7",
+   "signals": [],
+   "match": "múi giờ|24 ?(giờ|h)\\b|12/24|định dạng (ngày|giờ)|đổi (ngày|giờ)",
+   "detail": "Nhắc nhở, ngày tạo, sắp xếp theo thời gian"
+  },
+  {
+   "id": "OS-2",
+   "group": "Hệ điều hành",
+   "name": "Thông báo khi app mở / ở nền / đã tắt, chạm mở đúng màn",
+   "ref": "2.2.1",
+   "signals": [
+    "POST_NOTIFICATIONS"
+   ],
+   "match": "thông báo[\\s\\S]{0,200}(nền|đóng app|tắt (hẳn )?app|đang mở|chạm|tap)|(tap|chạm)[\\s\\S]{0,60}thông báo",
+   "detail": "Đủ ba trạng thái app"
+  },
+  {
+   "id": "OS-3",
+   "group": "Hệ điều hành",
+   "name": "Lối vào nhanh: shortcut, widget, ô cài đặt nhanh",
+   "ref": "2.2.2",
+   "signals": [
+    "INSTALL_SHORTCUT"
+   ],
+   "match": "shortcut|lối tắt|widget|quick settings|ô cài đặt nhanh",
+   "detail": "Hành động từ lối vào nhanh phản ánh đúng trong app; nội dung đã xoá/khoá"
+  },
+  {
+   "id": "OS-4",
+   "group": "Hệ điều hành",
+   "name": "Cuộc gọi, báo thức, chuyển app giữa chừng",
+   "ref": "2.1.7",
+   "signals": [],
+   "match": "cuộc gọi|báo thức|chuyển (sang )?app khác|bấm home",
+   "detail": "Quay lại đúng trạng thái trước gián đoạn"
+  },
+  {
+   "id": "OS-5",
+   "group": "Hệ điều hành",
+   "name": "Sống chung với app khác, dữ liệu qua lại đúng",
+   "ref": "2.2.6",
+   "signals": [],
+   "match": "app khác|ứng dụng khác|share sheet|chia sẻ (sang|qua|tới)",
+   "detail": "Nhận/gửi đúng dữ liệu, không hỏng dữ liệu của app kia"
+  },
+  {
+   "id": "L10N-1",
+   "group": "Ngôn ngữ",
+   "name": "Chuỗi dịch dài, viết phải sang trái, tiền tệ theo vùng",
+   "ref": "3.1.7",
+   "signals": [],
+   "match": "rtl|ả rập|phải sang trái|tiếng đức|tiếng nga|đa ngôn ngữ|ngôn ngữ (máy|hệ thống|app)|tiền tệ",
+   "detail": "Theo các ngôn ngữ app thật sự có"
+  },
+  {
+   "id": "INS-1",
+   "group": "Cài đặt",
+   "name": "Cài/cập nhật bị ngắt rồi tiếp tục",
+   "ref": "3.1.1",
+   "signals": [],
+   "match": "(ngắt|huỷ|hủy|gián đoạn|mất mạng|tắt máy)[\\s\\S]{0,80}(cài|cập nhật|tải bản)|(cài|cập nhật)[\\s\\S]{0,80}(bị ngắt|bị huỷ|gián đoạn)",
+   "detail": "App cũ vẫn dùng được, cài lại được, dữ liệu còn"
+  },
+  {
+   "id": "INS-2",
+   "group": "Cài đặt",
+   "name": "Cập nhật từ bản đang phát hành, giữ dữ liệu",
+   "ref": "3.1.1",
+   "signals": [],
+   "match": "cài đè|cập nhật từ|nâng cấp|sau (khi )?cập nhật|di trú",
+   "detail": "Đếm và so từng loại dữ liệu trước/sau"
+  },
+  {
+   "id": "REL-1",
+   "group": "Phát hành",
+   "name": "Checklist trước khi gửi Google Play",
+   "ref": "3.2.2",
+   "signals": [],
+   "match": "pre-?launch|chính sách google play|google play[\\s\\S]{0,60}(duyệt|chính sách|xem xét)|data safety|an toàn dữ liệu",
+   "detail": "Quyền khớp tính năng, target SDK, khai báo dữ liệu, link chính sách, huỷ gói. Theo yêu cầu Play hiện hành"
+  },
+  {
+   "id": "REL-2",
+   "group": "Phát hành",
+   "name": "Tải lại từ Google Play sau khi phát hành",
+   "ref": "3.2.2",
+   "signals": [],
+   "match": "(tải|cài|cập nhật)[\\s\\S]{0,60}(từ|qua|trên) (google play|ch play)",
+   "detail": "Bản trên Play đúng versionCode, mở được, mua được bằng tài khoản test"
+  }
+ ]
+}

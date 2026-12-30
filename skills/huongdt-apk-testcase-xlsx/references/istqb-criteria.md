@@ -161,12 +161,14 @@ E2E chọn theo rủi ro và tần suất dùng, không chia đều số case ch
 
 **Charter** (TA 3.4.1): 1–3 cái cho vùng rủi ro cao mà tài liệu ít hoặc oracle yếu. Ghi `charters[]`: `{id: "CH-01", explore, with, discover, risks, duration: "60 phút", scope, out_of_scope, entry, ideas}`. Charter không liệt kê từng bước.
 
-**Dừng sinh TC khi** (thay cho đếm số lượng): mọi rủi ro Cao trở lên có TC đúng mức · mọi item của model gắn rủi ro Cao trở lên đã phủ hoặc có `na`/`accept` · 5 lớp mỗi màn đã xét · 0 ERROR. Thêm TC không phủ rủi ro hay item mới nào thì đừng thêm.
+**Dừng sinh TC khi** (thay cho đếm số lượng): mọi rủi ro Cao trở lên có TC đúng mức · mọi item của model gắn rủi ro Cao trở lên đã phủ hoặc có `na`/`accept` · 5 lớp mỗi màn đã xét · mọi mục mobile đã trả lời (`mobile-testing.md`) · 0 ERROR. Thêm TC không phủ rủi ro hay item mới nào thì đừng thêm.
 
 ## 8. Nâng spec cũ lên schema 2
 
-`"schema_version": 2` trong `workbook.json` biến các quy tắc ⚙ thành ERROR. Spec cũ không có field này chỉ nhận WARNING cho các quy tắc ISTQB. Riêng `figma_url`/`figma_missing` của UI/UX bắt buộc với mọi spec. Dự án mới luôn dùng 2.
+`"schema_version": 2` trong `workbook.json` biến các quy tắc ⚙ thành ERROR. Spec cũ không có field này chỉ nhận WARNING cho các quy tắc ISTQB. Riêng `figma_url`/`figma_missing` của UI/UX bắt buộc với mọi spec. Dự án mới dùng 3 = toàn bộ quy tắc của 2 + danh sách mobile và máy test (`mobile-testing.md`).
 
 Nâng dần: chỉ epic được cập nhật mới cần `risks`, `models` và ba field TC (`risks`, `oracle`, `technique`), nhưng để bật 2 thì **mọi** epic đang có TC phải xong. Trước lúc đó cứ thêm vào epic đang sửa: validator đã kiểm `risks`/`models` của epic đó ở mức WARNING.
+
+CT-MAT 2019 (mobile) chỉ dùng làm danh sách nhắc việc; mâu thuẫn với file này thì theo file này.
 
 **Ngoài phạm vi skill:** chạy test, báo lỗi, phân tích kết quả (dùng `android-parallel-test-runner`), white-box, quản lý kế hoạch và ước lượng.

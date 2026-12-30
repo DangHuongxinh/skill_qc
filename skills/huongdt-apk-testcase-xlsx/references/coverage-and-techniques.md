@@ -141,6 +141,8 @@ Kỹ thuật được khai bằng `models[]` để đo độ phủ: cách chọn
 - **Pairwise:** nhiều key RC/variant cùng ảnh hưởng một màn → chọn tổ hợp phủ đủ mọi cặp, không vét cạn.
 - **Đoán lỗi (error guessing):** null/rỗng, trùng tên, timeout, kill app, double tap, thao tác đồng thời, dữ liệu hỏng sau khi update app.
 
+Tình huống đặc thù điện thoại (đổi mạng, pin, TalkBack, tai nghe, màn gập, hiệu năng, bảo mật…): `mobile-testing.md`, bắt buộc trả lời đủ.
+
 ## 7. Quy mô tham chiếu (Fly Note: 16 module ≈ 1.000 TC)
 
 - Epic tính năng: 40–85 TC

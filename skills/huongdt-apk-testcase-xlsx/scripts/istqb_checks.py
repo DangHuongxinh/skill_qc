@@ -40,7 +40,8 @@ MODEL_RE = re.compile(r"MD-M\d{2,3}-\d{2}")
 # steps / preconditions that leave the device in another state for the next TC
 ENV_CHANGE = re.compile(r"chế độ máy bay|airplane|font[ _]scale|cỡ chữ hệ thống|svc (?:wifi|data)|tắt (?:wi-?fi|mạng|dữ liệu)"
                         r"|ngắt mạng|pm revoke|thu hồi quyền|always_finish|uimode night|đổi ngôn ngữ (?:hệ thống|máy)"
-                        r"|đổi (?:ngày|giờ)|tiết kiệm pin", re.I)
+                        r"|đổi (?:ngày|giờ)|tiết kiệm pin|battery (?:set|unplug)|low_power|wm (?:size|density) \d|set_dnd|ime set"
+                        r"|force-idle|bật (?:talkback|không làm phiền)", re.I)
 RESTORES = re.compile(r"khôi phục|bật lại|đặt lại|trả lại|tắt chế độ máy bay|airplane-mode disable|cấp lại", re.I)
 VAGUE_INPUT = ["một vài", "một số", "vài lần", "nhiều lần", "nếu cần", "khi cần thiết", "thích hợp", "phù hợp",
                "dữ liệu hợp lệ", "dữ liệu bất kỳ"]

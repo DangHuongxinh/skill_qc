@@ -13,7 +13,7 @@ Skill biến 3 input thành một workbook test case theo đúng file mẫu củ
 | **Remote Config** (file JSON export từ Firebase) | Ma trận tham số: mỗi key/variant là một nhánh test | Rất nên có |
 | **Link Figma** | Đích trực tiếp của TC UI/UX trong cột F. Ghi lệch vào Note/ Bug ID | Nên có |
 
-Thường không có PRD. Vì vậy hành vi lấy từ APK, còn chỗ nào APK không trả lời được thì thành **câu hỏi cho Dev**. Thiết kế test theo ISTQB CTFL v4.0.1 và CTAL-TA v4.0: rủi ro trước, kỹ thuật và độ phủ đo được, rồi mới viết TC.
+Thường không có PRD. Vì vậy hành vi lấy từ APK, còn chỗ nào APK không trả lời được thì thành **câu hỏi cho Dev**. Thiết kế test theo ISTQB CTFL v4.0.1 và CTAL-TA v4.0: rủi ro trước, kỹ thuật và độ phủ đo được, rồi mới viết TC. Đặc thù điện thoại (pin, mạng, trợ năng, phần cứng, bảo mật…) theo danh sách bắt buộc ở `references/mobile-testing.md`.
 
 ## Nguyên tắc
 
@@ -22,7 +22,7 @@ Thường không có PRD. Vì vậy hành vi lấy từ APK, còn chỗ nào APK
    - Ngoại lệ: crash, ANR, text placeholder chưa thay, nút chết. Tương tự khi APK trái với spec Dev xác nhận, quy định Android/Google Play, hoặc bất biến (mất dữ liệu, lộ note khoá, sai tiền). Những thứ này không phải chủ đích, nên expected ghi hành vi đúng và đánh `Nghi lỗi`.
 2. **Không bịa.** Text, giới hạn, tên event, thời gian, điều kiện hiện paywall chỉ được viết khi có bằng chứng (`strings.tsv`, `dex_strings.txt`, `rc_defaults`, snapshot, Figma). Không có bằng chứng → `TBC: <câu hỏi> (Q-Mxx-nn)` + thêm câu hỏi Dev. Bịa một chi tiết là cả TC sai, QA sẽ báo fail oan hoặc bỏ sót bug.
 3. **Mỗi màn / chức năng đủ 5 lớp, đúng thứ tự:** **UI/UX → Flow (Navigation) → Function → Integration → Edge case.** Lớp nào thật sự không áp dụng thì khai `layers_na` kèm lý do, không bỏ trống im lặng. Validator chặn build nếu thiếu lớp hoặc sai thứ tự. Định nghĩa từng lớp: `references/writing-rules.md` §2.
-4. **Rủi ro trước, TC sau; độ phủ phải đo được.** Mỗi epic khai `risks[]` (khả năng × ảnh hưởng) và `models[]` (coverage item theo kỹ thuật) trước khi viết TC. Priority suy từ rủi ro. Số lượng TC không phải mục tiêu.
+4. **Rủi ro trước, TC sau; độ phủ phải đo được.** Mỗi epic khai `risks[]` (khả năng × ảnh hưởng) và `models[]` (coverage item theo kỹ thuật) trước khi viết TC. Priority suy từ rủi ro. Số lượng TC không phải mục tiêu. **Mọi mục của danh sách mobile** phải có TC, charter hoặc lý do bỏ qua (`assets/mobile-checklist.json`).
 5. **Mỗi TC có `evidence`.** Khi bị hỏi "sao expected lại thế này", có thể chỉ ra nguồn. Đây cũng là thứ giúp diff khi có build mới.
 6. **Viết nội dung, không dựng file.** Bạn viết JSON spec; `scripts/build_workbook.py` dựng xlsx theo layout của file mẫu (dashboard, công thức, dropdown, dòng màn/lớp, cột ẩn, style). Không sửa xlsx bằng tay hay openpyxl tự viết, vì cấu trúc sẽ trôi giữa các lần chạy.
 7. **Văn phong:** nội dung TC viết tiếng Việt (giữ nguyên văn text UI, tên Activity, event, key RC); sheet E2E viết tiếng Anh. Chi tiết trong `references/writing-rules.md`.
@@ -105,8 +105,9 @@ Hai trường hợp sau vẫn chạy tiếp, khai `figma_missing` cho UI/UX. Kh�
 5. **Phân tích rủi ro** từng epic → `risks[]`. Hỏi/tra bug cũ của dự án để cho điểm khả năng xảy ra.
 6. **Chọn kỹ thuật** cho từng chức năng → `models[]`, sinh item bằng `scripts/istqb_checks.py gen`. Ô nào không trả lời được thành câu hỏi Dev ngay lúc này.
 7. Gán mỗi key RC, mỗi điểm chạm paywall và mỗi tiền tố event cho epic tương ứng.
-8. Ghi `<work>/spec/workbook.json` (`"schema_version": 2`, meta, dimensions, modules không có testcases, `env_requirements`, `data_sets`, `charters`). Mẫu: `assets/example-spec/`.
-9. Cho người dùng xem danh sách epic → màn + Coverage Matrix + các rủi ro Nghiêm trọng/Cao + những gì còn thiếu (Figma? RC? thiết bị?) và xin xác nhận **một lần**. Nếu người dùng đã nói "chạy tự động" / "không cần hỏi" thì bỏ qua lần xác nhận này (5 câu ở Bước 0 vẫn phải hỏi), ghi giả định vào báo cáo cuối.
+8. **Danh sách mobile:** đọc `references/mobile-testing.md`, giao từng mục cho epic chịu hậu quả, phần còn lại khai `charter`/`na`/`accept` trong `mobile`. Chọn máy test vào `device_portfolio`.
+9. Ghi `<work>/spec/workbook.json` (`"schema_version": 3`, meta, dimensions, modules không có testcases, `env_requirements`, `data_sets`, `charters`, `mobile`, `device_portfolio`). Mẫu: `assets/example-spec/`.
+10. Cho người dùng xem danh sách epic → màn + Coverage Matrix + các rủi ro Nghiêm trọng/Cao + mục mobile định khai `na`/`accept` + máy test và căn cứ chọn + những gì còn thiếu (Figma? RC? thiết bị? số liệu người dùng?) và xin xác nhận **một lần**. Nếu người dùng đã nói "chạy tự động" / "không cần hỏi" thì bỏ qua lần xác nhận này (5 câu ở Bước 0 vẫn phải hỏi), ghi giả định vào báo cáo cuối.
 
 ### Bước 6 — Sinh test case theo epic
 
@@ -120,6 +121,7 @@ Hai trường hợp sau vẫn chạy tiếp, khai `figma_missing` cho UI/UX. Kh�
   - Phạm vi epic: danh sách màn, Activity, key RC, tiền tố event, coverage đã tick
   - Mã epic và dải Q-ID (`Q-Mxx-01…`)
   - `risks[]` và `models[]` của epic đã chốt ở Bước 5
+  - Các mục mobile giao cho epic (gắn `"mobile"` trên TC) và `references/mobile-testing.md` §1, §3–4
   - Nguyên tắc 1–5 ở trên, nhấn mạnh quy tắc 5 lớp và oracle
   - Subagent chỉ ghi file epic của nó.
 - Sau đó viết `e2e` (luồng dùng nhiều nhất + rủi ro Nghiêm trọng/Cao, thường 4–8 case mỗi epic, tiếng Anh, `ref` tới TC gốc) vào `workbook.json`.
@@ -132,7 +134,8 @@ python <skill>/scripts/validate_spec.py <work>/spec --apk <work>/apk --fix-ids #
 python <skill>/scripts/validate_spec.py <work>/spec --apk <work>/apk --fix-ids --keep-ids # bộ đã giao/đã chạy: giữ ID cũ, chỉ cấp số mới
 ```
 - ERROR hay gặp: UI/UX thiếu đích và lý do, link thiếu `node-id`, màn thiếu lớp (viết TC hoặc khai `layers_na` có lý do), sai thứ tự lớp / màn bị tách đoạn (chạy `--fix-ids`).
-- ERROR của schema 2: rủi ro cao chưa có TC, coverage item thiếu, TC thiếu `risks`/`oracle`, TC quan trọng chỉ có oracle APK, TC đổi môi trường thiếu `postcondition`. Sửa nội dung thật, không khai `na`/`accept`/oracle cho qua.
+- ERROR của schema 3: mục mobile chưa trả lời, thiếu `device_portfolio`.
+- ERROR từ schema 2: rủi ro cao chưa có TC, coverage item thiếu, TC thiếu `risks`/`oracle`, TC quan trọng chỉ có oracle APK, TC đổi môi trường thiếu `postcondition`. Sửa nội dung thật, không khai `na`/`accept`/oracle cho qua.
 - Đọc mọi WARNING. Các cảnh báo sau phải sửa, hoặc có lý do rõ ràng nếu giữ:
   - "coverage ✓ không có TC"
   - "expected mơ hồ"
@@ -156,6 +159,7 @@ Báo cáo ngắn cho người dùng bằng tiếng Việt:
 - Phạm vi (toàn bộ / epic nào), số epic, số màn, số TC, phân bổ theo 5 lớp
 - Số TC TBC, số câu hỏi Dev, số TC `Lệch Figma`, số TC `Nghi lỗi` (kèm 3–5 cái đáng chú ý nhất)
 - Rủi ro theo mức, độ phủ kỹ thuật (item đã phủ/tổng), số TC chỉ có oracle APK, các item `accept` không test
+- Danh sách mobile: số mục có TC / charter / chấp nhận không test / không áp dụng, loại máy còn thiếu
 - Các lớp khai N/A và lý do (nếu có)
 - Những gì **chưa làm được** và vì sao (không có Figma / RC / thiết bị, epic nào bị hạn chế)
 - Bước tiếp theo: gửi sheet "Câu hỏi Dev (TBC)" cho Dev; trả lời xong thì chạy lại Bước 6–8 cho các epic liên quan
@@ -169,6 +173,7 @@ Dùng khi Bước 0 tìm thấy lần chạy trước của dự án.
 3. Khai `impact[]` = phạm vi hồi quy (`references/istqb-criteria.md` §6): thay đổi → epic trực tiếp → epic liên quan → TC chạy lại.
 4. Copy spec cũ sang, sửa `build_info` theo APK mới (validator báo ERROR nếu version lệch APK).
    - Spec cũ chưa có trường Figma: bổ sung liên kết hoặc lý do theo `references/figma-crosscheck.md` trên bản sao. Giữ nguyên ID, title và kết quả cũ.
+   - Spec schema 2: chạy `scripts/mobile_checks.py suggest <work>/spec` tìm TC cũ có thể đã phủ, đọc rồi mới gắn; viết TC cho phần thiếu, trả lời hết rồi nâng `schema_version` lên 3.
    - **Toàn bộ app:** sửa mọi epic bị ảnh hưởng theo kết quả so sánh.
    - **Một vài epic:** chỉ viết lại các epic người dùng chọn (và epic mới nếu có); epic khác giữ nguyên spec cũ.
    - TC không đổi thì giữ nguyên `id` và nội dung. Thêm TC thì để trống `id` rồi chạy `--fix-ids --keep-ids`. Xoá TC thì ghi ID vào `retired_ids` của epic để không cấp lại số đó.
@@ -179,6 +184,7 @@ Dùng khi Bước 0 tìm thấy lần chạy trước của dự án.
 | File | Đọc khi |
 |---|---|
 | `references/istqb-criteria.md` | Trước khi lập kế hoạch: 9 tiêu chí TC, oracle, rủi ro, model độ phủ, postcondition, hồi quy, charter |
+| `references/mobile-testing.md` | Khi lập kế hoạch và viết TC: danh sách mobile bắt buộc, chọn máy test, lệnh adb tạo điều kiện, tour |
 | `references/output-format.md` | Trước khi viết spec: layout theo file mẫu, schema JSON, lệnh build |
 | `references/writing-rules.md` | Khi viết từng TC: 5 lớp, văn phong, TBC/Q-ID, priority, confidence, evidence |
 | `references/coverage-and-techniques.md` | Khi chia epic/màn, tick coverage, chọn case cho từng lớp; ba epic chéo Quyền / Gián đoạn / Cài đặt & Nâng cấp |
@@ -189,6 +195,7 @@ Dùng khi Bước 0 tìm thấy lần chạy trước của dự án.
 | `references/review-checklist.md` | Khi tự soát trước khi build |
 | `assets/Mau_viet_TCs.xlsx` | File mẫu gốc của team (layout chuẩn) |
 | `assets/dimensions.json` | D1–D13 chuẩn + chiều riêng tuỳ chọn và tín hiệu kích hoạt |
-| `assets/example-spec/` | Ví dụ spec hoàn chỉnh (schema 2: rủi ro, 3 model, oracle, postcondition; 2 màn × 5 lớp) |
+| `assets/mobile-checklist.json` | Danh sách mobile, tín hiệu APK, từ khoá nhận diện |
+| `assets/example-spec/` | Ví dụ spec hoàn chỉnh (schema 3: danh sách mobile, máy test, rủi ro, 3 model, oracle, postcondition; 2 màn × 5 lớp) |
 
 Yêu cầu môi trường: Python 3.9+ với `openpyxl`; Android SDK build-tools (`aapt2`); `adb` + emulator nếu chạy thật.

@@ -774,6 +774,12 @@ def write_summary(f, path):
     L.append(f"Cài đặt sẵn, không cần TC quyền ({len(P['install_time'])}): " +
              ", ".join(p.rsplit('.', 1)[-1] for p in P["install_time"]))
     L.append("")
+    app = f.get("application", {})
+    flags = {k: app.get("android:" + k) for k in ("allowBackup", "usesCleartextTraffic", "networkSecurityConfig", "debuggable")}
+    L.append("## Cờ bảo mật · phần cứng khai báo (danh sách mobile: SEC-1, SEC-2, HW-3)")
+    L.append(", ".join(f"{k}={'không khai' if v is None else v}" for k, v in flags.items())
+             + " · uses-feature: " + (", ".join(str(x) for x in f.get("uses_features", [])) or "không khai"))
+    L.append("")
     L.append("## SDK / tính năng phát hiện")
     L.append(", ".join(list(f["sdk_signals"]) + list(f["string_signals"])))
     L.append("")

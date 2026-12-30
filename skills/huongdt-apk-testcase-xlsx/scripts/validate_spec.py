@@ -20,7 +20,8 @@ WARNINGs are quality smells the self-review step must look at.
 in place, updating every reference. With --keep-ids (spec already delivered / executed)
 existing ids stay untouched and only new TCs get the next free number, so results and
 bug reports of earlier builds still point at the same test case.
-ISTQB rules (risk, oracle, coverage models, TC quality) live in istqb_checks.py.
+ISTQB rules (risk, oracle, coverage models, TC quality) live in istqb_checks.py,
+the mobile checklist in mobile_checks.py.
 """
 import argparse
 import glob
@@ -33,6 +34,7 @@ from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import istqb_checks  # noqa: E402
+import mobile_checks  # noqa: E402
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -397,9 +399,12 @@ def validate(spec, apk_dir=None):
           "vào note của TC (\"Lệch Figma: …\"), hiện ở cột Note/ Bug ID")
 
     istqb_checks.check(spec, E, W, info)
+    mobile_checks.check(spec, E, W, info)
     if apk_dir and os.path.exists(os.path.join(apk_dir, "apk_facts.json")):
         with open(os.path.join(apk_dir, "apk_facts.json"), encoding="utf-8") as f:
-            istqb_checks.check_apk(spec, json.load(f), E, W)
+            facts = json.load(f)
+        istqb_checks.check_apk(spec, facts, E, W)
+        mobile_checks.check_apk(spec, facts, W)
 
     total = sum(tag_total.values())
     if total:
