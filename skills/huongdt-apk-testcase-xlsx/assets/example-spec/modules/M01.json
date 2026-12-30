@@ -1,9 +1,189 @@
 {
   "code": "M01",
   "screens": [
-    {"name": "Màn Splash lần đầu",
-     "layers_na": {"Function": "Splash không có nút hay thao tác người dùng; việc tải Remote Config kiểm ở lớp Integration"}},
-    {"name": "Màn Onboarding"}
+    {
+      "name": "Màn Splash lần đầu",
+      "layers_na": {
+        "Function": "Splash không có nút hay thao tác người dùng; việc tải Remote Config kiểm ở lớp Integration"
+      }
+    },
+    {
+      "name": "Màn Onboarding"
+    }
+  ],
+  "risks": [
+    {
+      "id": "R-M01-01",
+      "risk": "Người dùng mới kẹt hoặc văng ở splash/onboarding, không vào được app",
+      "quality": "Reliability",
+      "likelihood": 2,
+      "impact": 3,
+      "rationale": "Lần mở đầu phụ thuộc mạng và Remote Config; hỏng thì mất luôn người dùng"
+    },
+    {
+      "id": "R-M01-02",
+      "risk": "Paywall onboarding sai biến thể hoặc không hiện, mất doanh thu và sai số liệu A/B",
+      "quality": "Functional suitability",
+      "likelihood": 3,
+      "impact": 2,
+      "rationale": "Nhiều biến thể, giá trị đổi từ server, chưa rõ nhánh fetch lỗi"
+    },
+    {
+      "id": "R-M01-03",
+      "risk": "Onboarding hiện lại hoặc bị bỏ qua sai do lưu trạng thái sai",
+      "quality": "Functional suitability",
+      "likelihood": 2,
+      "impact": 2,
+      "rationale": "Cờ lưu cục bộ, có nhiều đường thoát giữa chừng"
+    },
+    {
+      "id": "R-M01-04",
+      "risk": "Chữ, nút onboarding khó đọc hoặc khó bấm ở cỡ chữ lớn, ngôn ngữ dài",
+      "quality": "Interaction capability",
+      "likelihood": 3,
+      "impact": 1,
+      "rationale": "Layout nhiều chữ, đa ngôn ngữ; ảnh hưởng chủ yếu là khó chịu"
+    }
+  ],
+  "models": [
+    {
+      "id": "MD-M01-01",
+      "type": "SCENARIO",
+      "screen": "Màn Splash lần đầu",
+      "name": "Mở app lần đầu tới khi vào onboarding",
+      "risks": [
+        "R-M01-01"
+      ],
+      "criterion": "chính + ngoại lệ",
+      "loops": [],
+      "items": [
+        {
+          "id": "S1",
+          "kind": "main",
+          "desc": "Có mạng, đi đủ chuỗi màn",
+          "tc": [
+            "M01-002"
+          ]
+        },
+        {
+          "id": "S2",
+          "kind": "exception",
+          "desc": "Không có mạng",
+          "tc": [
+            "M01-004"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "MD-M01-02",
+      "type": "DT",
+      "screen": "Màn Onboarding",
+      "name": "Biến thể paywall sau onboarding",
+      "risks": [
+        "R-M01-02"
+      ],
+      "criterion": "gộp cột được",
+      "conditions": {
+        "mạng": [
+          "có",
+          "không"
+        ],
+        "RC server": [
+          "OB_01",
+          "OB_02"
+        ]
+      },
+      "items": [
+        {
+          "id": "C1",
+          "when": {
+            "mạng": "có",
+            "RC server": "OB_01"
+          },
+          "then": "hiện OB_01",
+          "tc": [
+            "M01-011"
+          ]
+        },
+        {
+          "id": "C2",
+          "when": {
+            "mạng": "có",
+            "RC server": "OB_02"
+          },
+          "then": "hiện OB_02",
+          "tc": [
+            "M01-003"
+          ]
+        },
+        {
+          "id": "C3",
+          "when": {
+            "mạng": "không",
+            "RC server": "-"
+          },
+          "then": "TBC Q-M01-01",
+          "tc": [
+            "M01-013"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "MD-M01-03",
+      "type": "STATE",
+      "screen": "Màn Onboarding",
+      "name": "Trạng thái onboarding",
+      "risks": [
+        "R-M01-03"
+      ],
+      "criterion": "all",
+      "initial": "Chưa xong",
+      "states": [
+        "Chưa xong",
+        "Đã xong"
+      ],
+      "events": [
+        "thoát rồi mở lại",
+        "hoàn tất slide cuối"
+      ],
+      "items": [
+        {
+          "id": "T1",
+          "from": "Chưa xong",
+          "event": "thoát rồi mở lại",
+          "to": "Chưa xong",
+          "tc": [
+            "M01-009"
+          ]
+        },
+        {
+          "id": "T2",
+          "from": "Chưa xong",
+          "event": "hoàn tất slide cuối",
+          "to": "Đã xong",
+          "tc": [
+            "M01-010"
+          ]
+        },
+        {
+          "id": "T3",
+          "from": "Đã xong",
+          "event": "thoát rồi mở lại",
+          "to": "Đã xong",
+          "tc": [
+            "M01-010"
+          ]
+        },
+        {
+          "id": "T4",
+          "from": "Đã xong",
+          "event": "hoàn tất slide cuối",
+          "na": "onboarding không còn mở được"
+        }
+      ]
+    }
   ],
   "testcases": [
     {
@@ -13,7 +193,9 @@
       "object": "Objects",
       "precondition": "Máy chưa từng cài app; đang ở màn splash lần đầu",
       "title": "Logo khi mở lần đầu",
-      "steps": ["Mở app lần đầu"],
+      "steps": [
+        "Mở app lần đầu"
+      ],
       "figma_missing": "Chưa có frame Splash trong tài liệu mẫu",
       "test_data": "N/A",
       "priority": "Thấp",
@@ -21,7 +203,18 @@
       "locator": "activity: com.eco.note.screens.splash.FirstTimeSplashActivity",
       "evidence": "manifest: FirstTimeSplashActivity; device: snapshot 02",
       "confidence": "Chỉ APK",
-      "dims": ["D1"]
+      "dims": [
+        "D1"
+      ],
+      "risks": [
+        "R-M01-04"
+      ],
+      "oracle": [
+        "APK"
+      ],
+      "technique": [
+        "Checklist"
+      ]
     },
     {
       "id": "M01-002",
@@ -30,15 +223,31 @@
       "object": "Navigator",
       "precondition": "Máy chưa từng cài app",
       "title": "Mở app lần đầu đi qua đúng chuỗi màn",
-      "steps": ["Cài app bằng adb install", "Tap icon app trên launcher"],
-      "expected": ["Vào NavigatorActivity → tự chuyển FirstTimeSplashActivity → OnboardingActivity", "Không văng, không màn trắng"],
+      "steps": [
+        "Cài app bằng adb install",
+        "Tap icon app trên launcher"
+      ],
+      "expected": [
+        "Vào NavigatorActivity → tự chuyển FirstTimeSplashActivity → OnboardingActivity",
+        "Không văng, không màn trắng"
+      ],
       "test_data": "N/A",
       "priority": "Nghiêm trọng",
       "automatable": "Y",
       "locator": "activity: com.eco.note.screens.onboarding.OnboardingActivity",
       "evidence": "manifest: NavigatorActivity (LAUNCHER), FirstTimeSplashActivity, OnboardingActivity; device: snapshot 01-03",
       "confidence": "Verified",
-      "dims": ["D1", "D4"]
+      "dims": [
+        "D1",
+        "D4"
+      ],
+      "risks": [
+        "R-M01-01"
+      ],
+      "oracle": [
+        "Bất biến",
+        "APK"
+      ]
     },
     {
       "id": "M01-003",
@@ -47,15 +256,30 @@
       "object": "Remote Config",
       "precondition": "Máy chưa từng cài app, có mạng",
       "title": "Splash lấy biến thể paywall onboarding từ Remote Config",
-      "steps": ["Ép giá trị RC paywall_onboarding_name trên Firebase", "Mở app lần đầu", "Đi hết onboarding"],
-      "expected": ["Paywall hiện đúng biến thể đã ép trên server, không phải default OB_01"],
+      "steps": [
+        "Ép giá trị RC paywall_onboarding_name trên Firebase",
+        "Mở app lần đầu",
+        "Đi hết onboarding"
+      ],
+      "expected": [
+        "Paywall hiện đúng biến thể đã ép trên server, không phải default OB_01"
+      ],
       "test_data": "paywall_onboarding_name = OB_02",
       "priority": "Cao",
       "automatable": "Partial",
       "rc_setup": "paywall_onboarding_name = OB_02",
-      "evidence": "rc_defaults: paywall_onboarding_name=OB_01; rc: paywall_onboarding_name (server=OB_01)",
+      "evidence": "rc_defaults: paywall_onboarding_name=OB_01; rc: paywall_onboarding_name (server=OB_01); spec: giá trị QA đặt trên Firebase quyết định biến thể",
       "confidence": "Chỉ APK",
-      "dims": ["D5", "D15"]
+      "dims": [
+        "D5",
+        "D15"
+      ],
+      "risks": [
+        "R-M01-02"
+      ],
+      "oracle": [
+        "Spec"
+      ]
     },
     {
       "id": "M01-004",
@@ -64,15 +288,34 @@
       "object": "First Splash",
       "precondition": "Lần đầu mở app, KHÔNG có mạng",
       "title": "Mở app lần đầu khi không có mạng",
-      "steps": ["Bật chế độ máy bay", "Mở app lần đầu"],
-      "expected": ["Splash không kẹt vô hạn, vẫn chuyển sang Onboarding", "BẮT BUỘC: app không văng"],
+      "steps": [
+        "Bật chế độ máy bay",
+        "Mở app lần đầu"
+      ],
+      "expected": [
+        "Splash không kẹt vô hạn, vẫn chuyển sang Onboarding",
+        "BẮT BUỘC: app không văng"
+      ],
       "test_data": "Airplane mode ON",
       "priority": "Cao",
       "automatable": "Y",
       "rc_setup": "fetch fail (offline) → dùng APK defaults",
       "evidence": "device: chạy offline trên emulator API 36",
       "confidence": "Chỉ APK",
-      "dims": ["D3", "D5", "D15"]
+      "dims": [
+        "D3",
+        "D5",
+        "D15"
+      ],
+      "risks": [
+        "R-M01-01"
+      ],
+      "oracle": [
+        "Bất biến"
+      ],
+      "postcondition": [
+        "Tắt chế độ máy bay"
+      ]
     },
     {
       "id": "M01-005",
@@ -81,7 +324,9 @@
       "object": "Objects",
       "precondition": "Máy ngôn ngữ Tiếng Việt; đang ở màn onboarding đầu tiên",
       "title": "Onboarding đầu tiên",
-      "steps": ["Mở màn giới thiệu đầu tiên"],
+      "steps": [
+        "Mở màn giới thiệu đầu tiên"
+      ],
       "figma_url": "https://www.figma.com/design/EXAMPLEONLY/FlyNote?node-id=12-345",
       "test_data": "N/A",
       "note": "Lệch Figma: Figma ghi tiêu đề \"Bắt đầu thôi!\", APK là \"Bắt đầu ngay!\" — hỏi Designer bản nào chốt",
@@ -90,7 +335,19 @@
       "locator": "id/tv1, id/tv2, id/tvDownload, id/tvRating",
       "evidence": "layouts.md: fragment_onboarding_normal (#tv1, #tv2, #tvDownload, #tvRating); Figma node 12:345 (ví dụ)",
       "confidence": "Lệch Figma",
-      "dims": ["D1", "D11"]
+      "dims": [
+        "D1",
+        "D11"
+      ],
+      "risks": [
+        "R-M01-04"
+      ],
+      "oracle": [
+        "Figma"
+      ],
+      "technique": [
+        "Checklist"
+      ]
     },
     {
       "id": "M01-006",
@@ -99,14 +356,27 @@
       "object": "Color",
       "precondition": "Đang ở màn onboarding đầu tiên, theme sáng",
       "title": "Màu sắc Onboarding",
-      "steps": ["Mở màn giới thiệu với giao diện sáng"],
+      "steps": [
+        "Mở màn giới thiệu với giao diện sáng"
+      ],
       "figma_url": "https://www.figma.com/design/EXAMPLEONLY/FlyNote?node-id=12-345",
       "test_data": "N/A",
       "priority": "Thấp",
       "automatable": "N",
       "evidence": "Figma node 12:345 (ví dụ)",
       "confidence": "Verified",
-      "dims": ["D1"]
+      "dims": [
+        "D1"
+      ],
+      "risks": [
+        "R-M01-04"
+      ],
+      "oracle": [
+        "Figma"
+      ],
+      "technique": [
+        "Checklist"
+      ]
     },
     {
       "id": "M01-007",
@@ -115,14 +385,28 @@
       "object": "Usability",
       "precondition": "Đang ở màn onboarding đầu tiên",
       "title": "Vùng chạm của nút tiếp tục",
-      "steps": ["Chạm vào mép nút tiếp tục"],
+      "steps": [
+        "Chạm vào mép nút tiếp tục"
+      ],
       "figma_url": "https://www.figma.com/design/EXAMPLEONLY/FlyNote?node-id=12-345",
       "test_data": "N/A",
       "priority": "Thấp",
       "automatable": "Partial",
       "evidence": "layouts.md: fragment_onboarding_normal",
       "confidence": "Chỉ APK",
-      "dims": ["D12"]
+      "dims": [
+        "D12"
+      ],
+      "risks": [
+        "R-M01-04"
+      ],
+      "oracle": [
+        "Figma",
+        "Chuẩn nền tảng"
+      ],
+      "technique": [
+        "Checklist"
+      ]
     },
     {
       "id": "M01-008",
@@ -131,14 +415,32 @@
       "object": "Zoom in / Zoom out",
       "precondition": "Cỡ chữ hệ thống đặt lớn nhất",
       "title": "Onboarding với chữ lớn",
-      "steps": ["Tăng cỡ chữ hệ thống lên tối đa", "Mở lại màn giới thiệu"],
+      "steps": [
+        "Tăng cỡ chữ hệ thống lên tối đa",
+        "Mở lại màn giới thiệu"
+      ],
       "figma_url": "https://www.figma.com/design/EXAMPLEONLY/FlyNote?node-id=12-345",
       "test_data": "Font scale 1.3",
       "priority": "Trung bình",
       "automatable": "Partial",
       "evidence": "layouts.md: fragment_onboarding_normal",
       "confidence": "Chỉ APK",
-      "dims": ["D12"]
+      "dims": [
+        "D12"
+      ],
+      "risks": [
+        "R-M01-04"
+      ],
+      "oracle": [
+        "Figma",
+        "Chuẩn nền tảng"
+      ],
+      "technique": [
+        "Checklist"
+      ],
+      "postcondition": [
+        "Đặt cỡ chữ hệ thống về mặc định"
+      ]
     },
     {
       "id": "M01-009",
@@ -147,14 +449,27 @@
       "object": "Back hệ thống",
       "precondition": "Đang ở màn onboarding đầu tiên",
       "title": "Bấm Back hệ thống ở màn onboarding đầu tiên",
-      "steps": ["Bấm nút Back hệ thống"],
-      "expected": ["App thoát ra launcher", "Mở lại app: vẫn vào lại onboarding (chưa hoàn tất)"],
+      "steps": [
+        "Bấm nút Back hệ thống"
+      ],
+      "expected": [
+        "App thoát ra launcher",
+        "Mở lại app: vẫn vào lại onboarding (chưa hoàn tất)"
+      ],
       "test_data": "N/A",
       "priority": "Trung bình",
       "automatable": "Y",
       "evidence": "device: snapshot 03",
       "confidence": "Chỉ APK",
-      "dims": ["D4"]
+      "dims": [
+        "D4"
+      ],
+      "risks": [
+        "R-M01-03"
+      ],
+      "oracle": [
+        "Chuẩn nền tảng"
+      ]
     },
     {
       "id": "M01-010",
@@ -163,15 +478,32 @@
       "object": "Hoàn tất onboarding",
       "precondition": "Đang ở slide cuối của onboarding, chưa mua gói",
       "title": "Hoàn tất onboarding thì không hiện lại ở lần mở sau",
-      "steps": ["Tap nút chuyển tiếp ở slide cuối", "Đóng paywall", "Thoát hẳn app", "Mở lại app từ launcher"],
-      "expected": ["Vào thẳng MainActivity", "KHÔNG hiện lại onboarding"],
+      "steps": [
+        "Tap nút chuyển tiếp ở slide cuối",
+        "Đóng paywall",
+        "Thoát hẳn app",
+        "Mở lại app từ launcher"
+      ],
+      "expected": [
+        "Vào thẳng MainActivity",
+        "KHÔNG hiện lại onboarding"
+      ],
       "test_data": "N/A",
-      "priority": "Cao",
+      "priority": "Trung bình",
       "automatable": "Y",
       "locator": "activity: com.eco.note.main.MainActivity",
       "evidence": "device: snapshot 05-06",
       "confidence": "Chỉ APK",
-      "dims": ["D1", "D2"]
+      "dims": [
+        "D1",
+        "D2"
+      ],
+      "risks": [
+        "R-M01-03"
+      ],
+      "oracle": [
+        "APK"
+      ]
     },
     {
       "id": "M01-011",
@@ -180,15 +512,33 @@
       "object": "Paywall onboarding",
       "precondition": "Vừa hoàn tất onboarding, chưa mua gói",
       "title": "Paywall hiển thị sau khi kết thúc onboarding",
-      "steps": ["Hoàn tất slide cuối", "Observe màn tiếp theo", "Tap nút đóng trên paywall"],
-      "expected": ["Hiện PaywallActivity biến thể theo RC paywall_onboarding_name (default OB_01)", "Đóng được paywall, vào MainActivity, app dùng được ở trạng thái miễn phí", "TBC: khi RC fetch lỗi có hiện paywall không (Q-M01-01)"],
+      "steps": [
+        "Hoàn tất slide cuối",
+        "Observe màn tiếp theo",
+        "Tap nút đóng trên paywall"
+      ],
+      "expected": [
+        "Hiện PaywallActivity biến thể theo RC paywall_onboarding_name (default OB_01)",
+        "Đóng được paywall, vào MainActivity, app dùng được ở trạng thái miễn phí"
+      ],
       "test_data": "Tài khoản free",
       "priority": "Cao",
       "automatable": "Partial",
       "rc_setup": "paywall_onboarding_name = OB_01",
-      "evidence": "rc_defaults: paywall_onboarding_name=OB_01; manifest: PaywallActivity",
-      "confidence": "TBC",
-      "dims": ["D1", "D14", "D15"]
+      "evidence": "rc_defaults: paywall_onboarding_name=OB_01; manifest: PaywallActivity; spec: cấu hình paywall_onboarding_name trên Firebase",
+      "confidence": "Chỉ APK",
+      "dims": [
+        "D1",
+        "D14",
+        "D15"
+      ],
+      "risks": [
+        "R-M01-02"
+      ],
+      "oracle": [
+        "Spec",
+        "APK"
+      ]
     },
     {
       "id": "M01-012",
@@ -197,14 +547,70 @@
       "object": "Nút chuyển tiếp",
       "precondition": "Đang ở màn onboarding đầu tiên",
       "title": "Spam tap nút chuyển tiếp",
-      "steps": ["Tap nút chuyển tiếp 10 lần liên tục trong 2 giây"],
-      "expected": ["Mỗi tap chuyển đúng một slide, không nhảy cóc qua paywall", "Không mở trùng 2 màn paywall", "BẮT BUỘC: app không văng"],
+      "steps": [
+        "Tap nút chuyển tiếp 10 lần liên tục trong 2 giây"
+      ],
+      "expected": [
+        "Mỗi tap chuyển đúng một slide, không nhảy cóc qua paywall",
+        "Không mở trùng 2 màn paywall",
+        "BẮT BUỘC: app không văng"
+      ],
       "test_data": "10 tap / 2 giây",
       "priority": "Trung bình",
       "automatable": "Y",
       "evidence": "device: snapshot 03-05",
       "confidence": "Chỉ APK",
-      "dims": ["D3", "D13"]
+      "dims": [
+        "D3",
+        "D13"
+      ],
+      "risks": [
+        "R-M01-01"
+      ],
+      "oracle": [
+        "Bất biến"
+      ],
+      "technique": [
+        "Đoán lỗi"
+      ]
+    },
+    {
+      "id": "M01-013",
+      "screen": "Màn Onboarding",
+      "layer": "Edge case",
+      "object": "Paywall onboarding",
+      "precondition": "Máy chưa từng cài app, KHÔNG có mạng từ lần mở đầu",
+      "title": "Hoàn tất onboarding khi Remote Config fetch lỗi",
+      "steps": [
+        "Bật chế độ máy bay",
+        "Mở app lần đầu, đi hết onboarding",
+        "Observe màn tiếp theo"
+      ],
+      "expected": [
+        "BẮT BUỘC: app không văng, vào được MainActivity",
+        "TBC: có hiện paywall mặc định OB_01 hay bỏ qua (Q-M01-01)"
+      ],
+      "postcondition": [
+        "Tắt chế độ máy bay"
+      ],
+      "test_data": "Airplane mode ON",
+      "priority": "Cao",
+      "automatable": "Y",
+      "rc_setup": "fetch fail (offline) → dùng APK defaults",
+      "evidence": "rc_defaults: paywall_onboarding_name=OB_01; device: chạy offline trên emulator API 36",
+      "confidence": "TBC",
+      "dims": [
+        "D5",
+        "D14",
+        "D15"
+      ],
+      "risks": [
+        "R-M01-02"
+      ],
+      "oracle": [
+        "Bất biến",
+        "APK"
+      ]
     }
   ]
 }

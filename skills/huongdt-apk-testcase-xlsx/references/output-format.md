@@ -21,6 +21,8 @@
 | n+2 | `Điểm chạm IAP` | `iap_touchpoints` | Chỉ sinh khi app có IAP |
 | n+3 | `Câu hỏi Dev (TBC)` | `questions` | Cột "TC liên quan" tự tính từ các TC có nhắc Q-ID |
 
+| n+4… | `Rủi ro sản phẩm` · `Độ phủ kỹ thuật` · `Phạm vi hồi quy` · `Môi trường & Dữ liệu` · `Test Charter` | `modules[].risks` · `modules[].models` · `impact` · `env_requirements` + `data_sets` · `charters` | Chỉ sinh khi spec có dữ liệu. Độ phủ do script tính |
+
 Không còn sheet `Gap Figma-APK`: lệch Figma ghi thẳng vào cột **Note/ Bug ID** của TC (`note`).
 
 Ở các sheet phụ, TC được tham chiếu dạng `M01 TC-7` = dòng `TC-7` trong sheet của epic M01 (đúng số QA nhìn thấy ở cột A).
@@ -45,7 +47,7 @@ Thứ tự epic nên đi theo hành trình người dùng: Onboarding → Home �
 | B | Test Objects | `object` (đối tượng con: `Objects`, `Color`, `Usability`, `Images`, `Scroll Up / Down`, `Zoom in / Zoom out`, `Nút Lưu`…) |
 | C | Precondition/ Sub Object | `precondition` |
 | D | Descriptions | `title` (không có tag) |
-| E | Steps | `steps[]` → `1) …\n2) …` (script tự đánh số). `test_data` khác `N/A` được nối thêm dòng `Dữ liệu test: …` |
+| E | Steps | `steps[]` → `1) …\n2) …` (script tự đánh số). `test_data` khác `N/A` được nối thêm dòng `Dữ liệu test: …`; `postcondition` nối thêm dòng `Khôi phục sau test: …` |
 | F | Expected Result (*) | UI/UX dùng hyperlink **Mở Figma** tới frame. Thiếu frame hiện ô vàng có lý do trong ghi chú ô. Bốn lớp còn lại dùng `expected[]` |
 | G/H, I/J, K/L | Test result (env) · Executed Date (env) | **để trống**, QA điền khi chạy. Dropdown `Passed/Failed/Pending/N/A` |
 | M | Tester (*) | để trống; dropdown từ `testers` |
@@ -58,7 +60,7 @@ Thứ tự epic nên đi theo hành trình người dùng: Onboarding → Home �
   Dưới mỗi dòng lớp là các TC của lớp đó. Lớp khai N/A thì dòng lớp ghi `N/A — <lý do>` ở cột C và không có TC.
 - Dòng nhóm để trống cột D nên không bị đếm thành TC.
 
-**Cột ẩn cho automation** (sau Note/ Bug ID, nền xám, ẩn): `Ref ID · Layer · Test_data · Priority · Automatable · Locator · RC_Setup · Evidence · Confidence · Dimensions`. `Ref ID` là mã `Mxx-nnn` dùng để tham chiếu và để `--carry-results` khớp TC giữa các build.
+**Cột ẩn cho automation** (sau Note/ Bug ID, nền xám, ẩn): `Ref ID · Layer · Test_data · Priority · Automatable · Locator · RC_Setup · Evidence · Confidence · Dimensions · Risks · Oracle · Technique · Coverage_Items · Postcondition`. `Ref ID` là mã `Mxx-nnn` dùng để tham chiếu và để `--carry-results` khớp TC giữa các build.
 
 **Style:** Times New Roman 12; header nền `#6AA84F` đậm; nhãn dashboard nền `#93C47D`; viền thin; wrap text. Không freeze pane (giống mẫu).
 
@@ -79,6 +81,7 @@ Thứ tự epic nên đi theo hành trình người dùng: Onboarding → Home �
 
 ```json
 {
+  "schema_version": 2,
   "project": "FlyNote",
   "tester": "HuongDT",
   "testers": ["HuongDT", "MoVH"],
@@ -98,6 +101,9 @@ Thứ tự epic nên đi theo hành trình người dùng: Onboarding → Home �
     {"code": "M02", "name": "Home", "sheet": "Home — danh sách note", "coverage": {"D1": "✓"},
      "rationale": "…", "planned_only": true}
   ],
+  "env_requirements": [{"id": "ENV-01", "description": "…", "fidelity": "…", "owner": "…", "notes": ""}],
+  "data_sets": [{"id": "DS-01", "description": "…", "create": "…", "privacy": "Dữ liệu giả", "notes": ""}],
+  "charters": [], "impact": [],
   "e2e": {"sheet": "FlyNote E2e Regression", "groups": [
     {"title": "Onboarding / First Run", "cases": [
       {"module": "Onboarding", "step": "Open app first time", "expected": "Splash + Onboarding appears, no crash",
@@ -119,6 +125,10 @@ Thứ tự epic nên đi theo hành trình người dùng: Onboarding → Home �
     {"name": "Màn Splash lần đầu", "layers_na": {"Function": "Splash không có thao tác người dùng"}},
     {"name": "Màn Onboarding"}
   ],
+  "risks": [ {"id": "R-M01-01", "risk": "Người dùng mới kẹt ở splash, không vào được app", "quality": "Reliability",
+              "likelihood": 2, "impact": 3, "rationale": "Phụ thuộc mạng và Remote Config"} ],
+  "models": [ "… xem istqb-criteria.md §4" ],
+  "retired_ids": [],
   "testcases": [ { "id": "M01-001", "screen": "Màn Splash lần đầu", "layer": "UI/UX", "figma_url": "https://www.figma.com/design/FILE_KEY/App?node-id=12-345", "...": "..." } ],
   "questions": [], "iap_touchpoints": []
 }
@@ -149,6 +159,10 @@ Thứ tự epic nên đi theo hành trình người dùng: Onboarding → Home �
 | `rc_setup` |  | `key = value` cần ép trước khi test |
 | `evidence` | ✓ | Nguồn: `manifest: …`, `strings.tsv: <name>`, `dex: <string>`, `rc_defaults: k=v`, `device: snapshot NN`, `Figma node …` |
 | `confidence` | ✓ | `Verified` · `Chỉ APK` · `Lệch Figma` · `Nghi lỗi` · `TBC` |
+| `risks` | ✓ | `["R-Mxx-nn"]`, khai trong `risks[]` của epic |
+| `oracle` | ✓ | Một hoặc nhiều: `Spec` · `Figma` · `Chuẩn nền tảng` · `Bất biến` · `Bản trước` · `Metamorphic` · `APK` |
+| `technique` | khi không thuộc model nào | `["Đoán lỗi"]` · `["Checklist"]` · `["Khám phá"]` |
+| `postcondition` | khi đổi môi trường | Mảng bước khôi phục |
 | `dims` | ✓ | Các chiều Coverage mà TC phục vụ, ví dụ `["D1","D4"]` |
 
 ## 4. Lệnh chạy
@@ -162,6 +176,8 @@ python scripts/build_workbook.py <work>/spec new.xlsx --carry-results old.xlsx  
 - Validator báo ERROR khi: thiếu `screen`/`layer`, màn thiếu lớp mà không khai `layers_na`, sai thứ tự lớp, TC của một màn bị tách đoạn.
 - `--apk` bật kiểm tra bằng chứng: text trong ngoặc kép và tên event ở expected phải có trong APK.
 - `"planned_only": true` trên epic: epic chỉ hiện trong Coverage Matrix ("chưa sinh"), không có sheet. Dùng khi chạy một phần app mà chưa có lần chạy trước.
-- `--carry-results` khớp TC bằng `Ref ID` + Descriptions (đọc được cả file định dạng cũ có tag `[GUI]`…).
+- `--fix-ids --keep-ids`: dùng cho bộ đã giao hoặc đã chạy; ID cũ giữ nguyên, chỉ TC chưa có `id` được cấp số mới.
+- Tên file `…_v<version>.xlsx` phải khớp `build_info.version_name`, nếu không script dừng.
+- `--carry-results` khớp TC bằng `Ref ID` + Descriptions + Steps + Expected; TC đã đổi nội dung thì bỏ kết quả cũ (đọc được cả file định dạng cũ có tag `[GUI]`…).
 
 openpyxl không tính sẵn giá trị công thức. Excel / Google Sheets sẽ tự tính khi mở file, đó là hành vi bình thường.

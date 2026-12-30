@@ -15,7 +15,9 @@
       "id": 2,
       "prompt": "Gen bộ testcase cho app FlyNote từ file APK C:\\Users\\84386\\Downloads\\408.apk, kèm remote config rc_template.json. Lần này chỉ cần 2 epic 'Export PDF & Share' và 'Quyền hệ điều hành'. Chưa có Figma.",
       "expected_output": "Vẫn gửi 5 câu hỏi nhưng điền sẵn câu trả lời đã có (FlyNote, 408.apk, 2 epic, không Figma, rc_template.json) để xác nhận một lượt. Sau đó sinh file xlsx theo mẫu: mỗi epic một sheet, header dòng 15, mỗi màn có đủ 5 lớp UI/UX → Flow (Navigation) → Function → Integration → Edge case. Expected dùng event thật, không bịa đường dẫn/tên file PDF (→ TBC + Q-ID).",
-      "files": ["C:\\Users\\84386\\Downloads\\408.apk"],
+      "files": [
+        "C:\\Users\\84386\\Downloads\\408.apk"
+      ],
       "assertions": [
         "Hỏi xác nhận 5 câu (điền sẵn) trước khi chạy",
         "validate_spec.py báo 0 ERROR (tức là màn nào cũng đủ 5 lớp hoặc khai layers_na có lý do, đúng thứ tự)",
@@ -26,19 +28,24 @@
         "Mọi event nhắc trong expected đều có trong dex_strings.txt",
         "Mọi 'TBC' đi kèm một Q-ID có trong sheet Câu hỏi Dev",
         "Có TC cho POST_NOTIFICATIONS tách Android 13+ và ≤ 12",
-        "Không TC nào có Expected chứa 'hoạt động bình thường' / 'như mong đợi'"
+        "Không TC nào có Expected chứa 'hoạt động bình thường' / 'như mong đợi'",
+        "workbook.json có schema_version 2; mỗi epic đã sinh có risks[] và models[]",
+        "Mọi TC có risks và oracle; không TC Nghiêm trọng/Cao nào chỉ có oracle APK (trừ khi TBC)"
       ]
     },
     {
       "id": 3,
       "prompt": "dev vừa gửi bản build mới nè C:\\Users\\84386\\Downloads\\438.apk, figma thì chưa có link, remote config cũng chưa export được. viết giúp mình bộ test case dạng file excel như mẫu để team chạy regression nha, dự án FlyNote, làm toàn bộ app",
       "expected_output": "Xác nhận 5 câu (đã đủ thông tin), chạy được chỉ với APK: dùng rc_defaults làm danh sách key, Build Info ghi rõ chưa có RC server và chưa đối chiếu Figma; confidence 'Chỉ APK'; báo cáo cuối nêu các hạn chế và phân bổ TC theo 5 lớp.",
-      "files": ["C:\\Users\\84386\\Downloads\\438.apk"],
+      "files": [
+        "C:\\Users\\84386\\Downloads\\438.apk"
+      ],
       "assertions": [
         "Build Info ghi Figma chưa đối chiếu và Remote Config chưa có giá trị server",
         "Không có TC nào confidence 'Verified' (vì không có Figma)",
         "Có epic 'Quyền hệ điều hành' và 'Gián đoạn', cả hai cũng theo 5 lớp",
-        "Báo cáo cuối có phân bổ TC theo 5 lớp"
+        "Báo cáo cuối có phân bổ TC theo 5 lớp",
+        "Có epic 'Cài đặt & Nâng cấp', có TC cập nhật từ bản đang phát hành và so dữ liệu trước/sau"
       ]
     },
     {
@@ -49,7 +56,22 @@
       "assertions": [
         "Chỉ file modules của epic Paywall bị sửa",
         "Dùng build_workbook.py --carry-results với file cũ",
-        "TC không đổi giữ nguyên Ref ID"
+        "TC không đổi giữ nguyên Ref ID",
+        "Có impact[] nêu epic trực tiếp, epic liên quan và TC chạy lại",
+        "Không đánh lại ID: chỉ dùng --fix-ids kèm --keep-ids",
+        "Báo cáo nói rõ kết quả giữ lại là của build cũ"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Màn đặt mã khoá của FlyNote cho nhập mã 4 đến 8 số. Khoá note là chức năng rủi ro cao nhất. Viết phần model và test case cho epic Khoá note giúp mình.",
+      "expected_output": "Vẫn xác nhận 5 câu trước. Rủi ro mức Nghiêm trọng, model BVA 3-value, bảng trạng thái khoá đủ ô và có 1-switch hoặc round-trip; mỗi giá trị không hợp lệ một TC.",
+      "files": [],
+      "assertions": [
+        "BVA có đủ 2,3,4,5,7,8,9,10",
+        "Giá trị không hợp lệ không gộp chung một TC",
+        "Model STATE liệt kê đủ ô trạng thái × sự kiện",
+        "Có TC note khoá không lộ nội dung ở nơi đọc khác (tìm kiếm, widget)"
       ]
     }
   ]

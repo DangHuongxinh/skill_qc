@@ -1,8 +1,8 @@
 # Self-review — soát trước khi build file
 
-Chạy **sau** khi `validate_spec.py` đã hết ERROR. Validator chỉ bắt lỗi cấu trúc; checklist này bắt lỗi nội dung. Tốt nhất giao cho một subagent mới, không có ngữ cảnh lúc viết, đọc spec + `apk_facts.md` + `rc_matrix.md` và chấm theo 5 trục. Tối đa 3 vòng sửa → soát. Sau 3 vòng vẫn chưa đạt thì dừng, liệt kê phần còn lại trong báo cáo cuối với nhãn "Cần người xem".
+Chạy **sau** khi `validate_spec.py` đã hết ERROR. Validator chỉ bắt lỗi cấu trúc; checklist này bắt lỗi nội dung. Tốt nhất giao cho một subagent mới, không có ngữ cảnh lúc viết, đọc spec + `apk_facts.md` + `rc_matrix.md` và chấm theo 6 trục. Tối đa 3 vòng sửa → soát. Sau 3 vòng vẫn chưa đạt thì dừng, liệt kê phần còn lại trong báo cáo cuối với nhãn "Cần người xem".
 
-## 5 trục và mức độ
+## 6 trục và mức độ
 
 **1. Phủ nguồn (thay cho "phủ AC", vì không có PO)**
 - Activity/màn người dùng thấy được mà không có TC nào → **Nghiêm trọng**
@@ -31,9 +31,19 @@ Chạy **sau** khi `validate_spec.py` đã hết ERROR. Validator chỉ bắt l�
 - Priority sai với rủi ro (mất dữ liệu / lộ nội dung khoá mà để Thấp) → **Cao**
 - TBC thiếu phần BẮT BUỘC dù có bất biến rõ ràng → **Thấp**
 
-**5. Định dạng**
+**5. Rủi ro, oracle, độ phủ (ISTQB — `istqb-criteria.md`)**
+- Rủi ro mất dữ liệu / riêng tư / tiền của epic không có trong `risks[]` → **Nghiêm trọng**
+- `oracle` khai cho qua: `Spec` mà evidence không có tài liệu, `Bản trước` không ghi version, `Bất biến` cho điều không phải bất biến → **Cao**
+- `na` / `accept` với lý do không thật (item chạy được mà khai không khả thi) → **Cao**
+- Item trỏ tới TC không thật sự phủ nó (đọc Steps của TC để đối chiếu, ít nhất 10 item) → **Cao**
+- Chức năng có trạng thái, có giới hạn, có tổ hợp điều kiện hoặc có dữ liệu người dùng mà không có model → **Cao**
+- Chấm likelihood/impact không có lý do, hoặc mọi rủi ro cùng một mức → **Trung bình**
+- TC không đạt một trong 9 tiêu chí (Đúng đắn, Khả thi, Cần thiết, Dễ hiểu, Truy vết, Nhất quán, Chính xác, Đầy đủ, Ngắn gọn) → **Trung bình**
+- Thiếu `postcondition` khi TC đổi môi trường → **Trung bình**
+
+**6. Định dạng**
 - UI/UX có URL frame thật cho từng trạng thái, mở được từ ô F. Không dùng link trang chung, mô tả UI hoặc URL thuần trong ô. Thiếu đích phải có lý do. Soát Ref ID và Q-ID sau khi build, kể cả khi chuyển kết quả cũ.
-- ID không liên tục, tên màn không rõ loại (màn / dialog / chức năng), trộn ngôn ngữ trong ô, E2E không phải tiếng Anh → **Thấp**
+- ID trùng hoặc cấp lại số của TC đã xoá (bộ đã giao được phép nhảy số), tên màn không rõ loại (màn / dialog / chức năng), trộn ngôn ngữ trong ô, E2E không phải tiếng Anh → **Thấp**
 - Cột kết quả bị điền sẵn → **Thấp**
 
 ## Kết luận

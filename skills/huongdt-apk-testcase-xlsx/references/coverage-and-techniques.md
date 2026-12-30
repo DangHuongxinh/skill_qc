@@ -5,7 +5,7 @@
 2. Coverage Matrix: tick D1–D13 bằng bằng chứng APK
 3. Chiều riêng của app (D14+)
 4. Độ phủ tối thiểu cho mỗi màn — theo 5 lớp
-5. Hai epic chéo: Quyền hệ điều hành · Gián đoạn
+5. Ba epic chéo: Quyền hệ điều hành · Gián đoạn · Cài đặt & Nâng cấp
 6. Kỹ thuật thiết kế test
 7. Quy mô tham chiếu
 
@@ -69,6 +69,7 @@ Mỗi epic chia thành các **màn / chức năng** (`screens[]`): mỗi Activit
    - `Scroll Up / Down`: màn có nội dung dài cuộn mượt, không mất header/nút
    - `Zoom in / Zoom out`: cỡ chữ / cỡ hiển thị hệ thống lớn nhất và nhỏ nhất
    - Thêm khi có: trạng thái rỗng / loading / lỗi / có dữ liệu, free vs premium, dark mode, đa ngôn ngữ (text dài tiếng Việt không bị cắt)
+   - Accessibility ở màn chính: TalkBack đọc được tên nút icon, thứ tự focus hợp với thứ tự nhìn, tương phản chữ/nền ≥ 4,5:1 (WCAG 2.2 AA)
 2. **Flow (Navigation)**:
    - Mọi lối vào màn: Home, menu, widget, notification, shortcut, deeplink
    - Mọi lối ra: Back hệ thống, nút đóng / huỷ, hoàn tất → đúng màn đích
@@ -92,9 +93,9 @@ Mỗi epic chia thành các **màn / chức năng** (`screens[]`): mỗi Activit
    - Chuyển trạng thái: nền ↔ tiền cảnh, kill app rồi mở lại (dữ liệu nháp còn không?), xoay màn (Activity khoá `orientation=1` → kiểm vẫn dọc, không reset)
    - Mất mạng / mạng chập chờn, quyền bị từ chối / thu hồi, bộ nhớ đầy, giá trị RC lạ
 
-## 5. Hai epic chéo
+## 5. Ba epic chéo
 
-Hai epic này vẫn theo quy tắc 5 lớp. Mỗi "màn" là một quyền hoặc một luồng bị gián đoạn.
+Ba epic này vẫn theo quy tắc 5 lớp. Mỗi "màn" là một quyền, một luồng bị gián đoạn, hoặc một đường cài đặt.
 
 **Quyền hệ điều hành** (epic riêng): lấy danh sách từ `permissions.runtime` + `permissions.special` trong `apk_facts.json`. Mỗi quyền là một `screen` (ví dụ `Quyền Thông báo (POST_NOTIFICATIONS)`).
 - `permissions.referenced_not_declared`: quyền code có gọi nhưng manifest không khai báo. Grep để xem tính năng nào dùng. Nếu là tính năng của app (không phải code thư viện), viết TC kiểm tính năng đó khi quyền **luôn bị từ chối**, kèm câu hỏi Dev.
@@ -119,12 +120,24 @@ Quyền `normal` (INTERNET, VIBRATE…) **không** cần TC.
 
 Cách tạo các gián đoạn này bằng adb nằm ở `apk-analysis.md` §4.
 
+**Cài đặt & Nâng cấp** (epic riêng, installability — TA 4.3): "cài xong" chưa đủ, phải kiểm app **dùng được** và **dữ liệu còn nguyên** sau đó. Mỗi đường là một `screen`:
+- **Cài mới:** first run, quyền mặc định, dung lượng máy gần đầy
+- **Cập nhật từ bản đang phát hành** và từ một bản cũ hơn: tạo dữ liệu đủ loại ở bản cũ (note, checklist, khoá, folder, nhắc nhở, thùng rác, widget, gói đã mua) → cập nhật → đếm và so từng loại. Kiểm cả sync ngay sau cập nhật.
+- **Cập nhật khi app đang mở** hoặc bị ngắt giữa lúc di trú dữ liệu
+- **Gỡ rồi cài lại:** dữ liệu cục bộ, khôi phục từ Google (auto backup), nhận lại gói
+- Bản cũ hơn đè bản mới: Android chặn, chỉ kiểm khi team có phát bản lùi
+
+Dùng dữ liệu và tài khoản test. Đừng gỡ app hay xoá dữ liệu trên máy đang có note thật khi chưa hỏi.
+
 ## 6. Kỹ thuật thiết kế test
 
-Đây là cách **sinh** case, không ghi tên kỹ thuật vào bảng.
-- **Phân vùng tương đương + giá trị biên:** mọi field có giới hạn (độ dài tiêu đề, số mục checklist, độ dài mã PIN, số folder tối đa…). Giới hạn **lấy từ APK**: `maxLength` trong layout, string `"tối đa %d"`, RC key kiểu `*_limit`. Không thấy giới hạn → TC biên dùng giá trị lớn (5000 ký tự), expected chỉ ghi điều quan sát được ("không văng, lưu được hoặc báo giới hạn") + TBC nếu cần.
-- **Bảng quyết định:** khi kết quả phụ thuộc nhiều điều kiện, ví dụ free/premium × đã đặt mã/chưa đặt mã × RC bật/tắt. Mỗi tổ hợp **có kết quả khác nhau** là một TC.
+Kỹ thuật được khai bằng `models[]` để đo độ phủ: cách chọn, mức phủ theo rủi ro và schema ở `istqb-criteria.md` §4. Tên kỹ thuật và coverage item hiện ở cột ẩn và sheet `Độ phủ kỹ thuật`, không chen vào cột QA đọc.
+- **Phân vùng tương đương + giá trị biên:** mọi field có giới hạn (độ dài tiêu đề, số mục checklist, độ dài mã PIN, số folder tối đa…). Giới hạn **lấy từ APK**: `maxLength` trong layout, string `"tối đa %d"`, RC key kiểu `*_limit`. Không thấy giới hạn → đó là thử tải (`technique: ["Đoán lỗi"]`), không phải biên: dùng giá trị lớn (5000 ký tự), expected chỉ ghi điều quan sát được ("không văng, lưu được hoặc báo giới hạn") + TBC nếu cần.
+- **Bảng quyết định:** khi kết quả phụ thuộc nhiều điều kiện, ví dụ free/premium × đã đặt mã/chưa đặt mã × RC bật/tắt. Lập đủ tổ hợp trước, rồi mới gộp tổ hợp cùng kết quả bằng `-`. Rủi ro Nghiêm trọng thì không gộp.
 - **Chuyển trạng thái:** onboarding chưa xong → xong; khoá ↔ mở khoá; online ↔ offline; quyền chưa hỏi → từ chối → cấp; free → premium.
+- **CRUD:** mỗi loại dữ liệu đủ tạo / đọc / sửa / xoá, và kiểm mọi nơi đọc sau khi sửa, xoá.
+- **Kịch bản:** luồng chính, luồng thay thế, ngoại lệ; vòng lặp 0 / 1 / nhiều / tối đa.
+- **Metamorphic:** khi không biết kết quả đúng (AI, sync, tìm kiếm), kiểm quan hệ giữa hai lần chạy.
 - **Pairwise:** nhiều key RC/variant cùng ảnh hưởng một màn → chọn tổ hợp phủ đủ mọi cặp, không vét cạn.
 - **Đoán lỗi (error guessing):** null/rỗng, trùng tên, timeout, kill app, double tap, thao tác đồng thời, dữ liệu hỏng sau khi update app.
 
@@ -136,4 +149,4 @@ Cách tạo các gián đoạn này bằng adb nằm ở `apk-analysis.md` §4.
 - Phân bổ theo lớp toàn bộ (gợi ý): Edge case ~30–35% · Function ~25–30% · UI/UX ~15% · Flow ~12–15% · Integration ~8–10%
 - E2E Regression: 4–8 case mỗi epic (≈ 70 cho cả app), chỉ luồng chính và rủi ro cao
 
-Con số chỉ để tự soát. Màn ít hành vi thì ít TC, không độn cho đủ số.
+Con số chỉ để ước lượng công sức, **không phải tiêu chí đủ**. Đủ khi đạt tiêu chí dừng ở `istqb-criteria.md` §7.
